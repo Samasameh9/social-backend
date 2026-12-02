@@ -23,6 +23,7 @@ const notificationSchema = new mongoose_1.default.Schema({
         type: Boolean,
         default: false,
     },
+    comment_id: { type: mongoose_1.default.Types.ObjectId, ref: "comment" }
 }, {
     timestamps: true,
     toJSON: { virtuals: true },

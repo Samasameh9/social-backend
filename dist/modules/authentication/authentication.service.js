@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthenticationService = void 0;
-const notification_service_1 = require("./../../common/service/notification.service");
 const user_repository_1 = require("./../../common/repository/user.repository");
 const domain_exception_js_1 = require("../../common/exception/domain.exception.js");
 const cashe_service_js_1 = require("../../common/service/cashe.service.js");
@@ -14,6 +13,7 @@ const otp_js_1 = require("../../common/utilis/email/otp.js");
 const service_1 = require("../../common/service");
 const google_auth_library_1 = require("google-auth-library");
 const config_js_1 = require("../../config.js");
+const notification_service_js_1 = require("../notification/notification.service.js");
 class AuthenticationService {
     userRepository;
     notificationService;
@@ -22,7 +22,7 @@ class AuthenticationService {
     client;
     constructor() {
         this.cachService = cashe_service_js_1.cachService;
-        this.notificationService = notification_service_1.notificationService;
+        this.notificationService = notification_service_js_1.notificationService;
         this.userRepository = new user_repository_1.UserRepository();
         this.tokenService = service_1.tokenService;
         this.client = new google_auth_library_1.OAuth2Client();

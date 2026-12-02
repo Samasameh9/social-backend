@@ -7,4 +7,5 @@ var NotificationTypeEnum;
     NotificationTypeEnum["COMMENT"] = "COMMENT";
     NotificationTypeEnum["FOLLOW"] = "FOLLOW";
     NotificationTypeEnum["MESSAGE"] = "MESSAGE";
+    NotificationTypeEnum["REPLY"] = "REPLY";
 })(NotificationTypeEnum || (exports.NotificationTypeEnum = NotificationTypeEnum = {}));

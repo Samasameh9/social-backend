@@ -24,15 +24,18 @@ import { createNumberOtp } from "../../common/utilis/email/otp.js";
 import { toObjectId } from "../../common/utilis/objectId.js";
 import { IPaginate } from "../../common/interface/paginate.interface.js";
 import { PrivacyPostEnum } from "../../common/enum/post.enum.js";
+import { CommentRepository } from "../../common/repository/comment.repository.js";
 
 export class PostService {
   private postRepository: PostRepository;
   private userRepository: UserRepository;
+  private commentRepository: CommentRepository;
   private cloudService: CloudService;
 
   constructor() {
     this.postRepository = new PostRepository();
     this.userRepository = new UserRepository();
+    this.commentRepository=new CommentRepository()
     this.cloudService = cloudService;
   }
   getPrivacy(user: HUser) {
@@ -279,6 +282,9 @@ export class PostService {
     if (!data.deletedCount) {
       throw new NotFoundException("invalid message id");
     }
+    await this.commentRepository.deleteMany({
+      filter:{postId:post._id}
+    })
     return data;
   }
   //====================================

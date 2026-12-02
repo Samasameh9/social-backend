@@ -4,24 +4,24 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.react = exports.list = exports.update = exports.reply = exports.createComment = void 0;
+const validation_1 = require("./../../common/utilis/validation");
 const post_enum_1 = require("./../../common/enum/post.enum");
 const zod_1 = __importDefault(require("zod"));
-const validation_js_1 = require("../../common/utilis/validation.js");
 const createComment = (lang) => {
     return zod_1.default
         .object({
         body: zod_1.default.strictObject({
             content: zod_1.default.string().trim().min(3).max(5000).optional(),
             mentions: zod_1.default
-                .array(validation_js_1.generalValidationFields.id(lang))
+                .array(validation_1.generalValidationFields.id(lang))
                 .min(1)
                 .max(5)
                 .optional(),
         }),
         params: zod_1.default.strictObject({
-            postId: validation_js_1.generalValidationFields.id(lang),
+            postId: validation_1.generalValidationFields.id(lang),
         }),
-        files: zod_1.default.array(validation_js_1.generalValidationFields.file(lang).optional()).optional(),
+        files: zod_1.default.array(validation_1.generalValidationFields.file(lang).optional()).optional(),
     })
         .superRefine((data, ctx) => {
         console.log(data);
@@ -44,16 +44,17 @@ const reply = (lang) => {
         body: zod_1.default.strictObject({
             content: zod_1.default.string().trim().min(3).max(5000).optional(),
             mentions: zod_1.default
-                .array(validation_js_1.generalValidationFields.id(lang))
+                .array(validation_1.generalValidationFields.id(lang))
                 .min(1)
                 .max(5)
                 .optional(),
-            commentId: validation_js_1.generalValidationFields.id(lang),
+            commentId: validation_1.generalValidationFields.id(lang),
+            FCM: zod_1.default.string().optional(),
         }),
         params: zod_1.default.strictObject({
-            postId: validation_js_1.generalValidationFields.id(lang),
+            postId: validation_1.generalValidationFields.id(lang),
         }),
-        files: zod_1.default.array(validation_js_1.generalValidationFields.file(lang).optional()).optional(),
+        files: zod_1.default.array(validation_1.generalValidationFields.file(lang).optional()).optional(),
     })
         .superRefine((data, ctx) => {
         console.log(data);
@@ -74,24 +75,24 @@ const update = (lang) => {
     return zod_1.default
         .object({
         params: zod_1.default.strictObject({
-            postId: validation_js_1.generalValidationFields.id(lang),
+            postId: validation_1.generalValidationFields.id(lang),
         }),
         body: zod_1.default.strictObject({
             content: zod_1.default.string().trim().min(3).max(5000).optional(),
             mentions: zod_1.default
-                .array(validation_js_1.generalValidationFields.id(lang))
+                .array(validation_1.generalValidationFields.id(lang))
                 .min(1)
                 .max(5)
                 .optional(),
             removeMention: zod_1.default
-                .array(validation_js_1.generalValidationFields.id(lang))
+                .array(validation_1.generalValidationFields.id(lang))
                 .min(1)
                 .optional(),
             removeAttachments: zod_1.default.array(zod_1.default.string()).min(1).optional(),
             allowShare: zod_1.default.coerce.boolean().default(true),
             privacy: zod_1.default.coerce.number().default(post_enum_1.PrivacyPostEnum.PUBLIC).optional(),
         }),
-        files: zod_1.default.array(validation_js_1.generalValidationFields.file(lang).optional()).optional(),
+        files: zod_1.default.array(validation_1.generalValidationFields.file(lang).optional()).optional(),
     })
         .superRefine((data, ctx) => {
         console.log(data);
@@ -114,13 +115,16 @@ const list = (lang) => {
             limit: zod_1.default.coerce.number().min(1),
             search: zod_1.default.string().optional()
         }),
+        params: zod_1.default.strictObject({
+            postId: validation_1.generalValidationFields.id(lang)
+        })
     });
 };
 exports.list = list;
 const react = (lang) => {
     return zod_1.default.object({
         params: zod_1.default.strictObject({
-            postId: validation_js_1.generalValidationFields.id(lang),
+            postId: validation_1.generalValidationFields.id(lang),
         }),
         body: zod_1.default.strictObject({
             reaction: zod_1.default.enum(post_enum_1.ReactionEnum).default(post_enum_1.ReactionEnum.LIKE)

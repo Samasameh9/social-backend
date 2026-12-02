@@ -7,16 +7,23 @@ const domain_exception_js_1 = require("../../common/exception/domain.exception.j
 const post_repository_js_1 = require("../../common/repository/post.repository.js");
 const cloud_service_js_1 = require("../../common/service/cloud.service.js");
 const otp_js_1 = require("../../common/utilis/email/otp.js");
+const notification_service_js_1 = require("../notification/notification.service.js");
+const notifaction_enum_js_1 = require("../../common/enum/notifaction.enum.js");
+const notification_repository_js_1 = require("../../common/repository/notification.repository.js");
 class commentService {
+    notificationService;
     commentRepository;
+    notificationRepository;
     postRepository;
     postService;
     cloudService;
     constructor() {
         this.commentRepository = new comment_repository_js_1.CommentRepository();
         this.postRepository = new post_repository_js_1.PostRepository();
-        this.postService = post_service_1.postService;
+        this.notificationRepository = new notification_repository_js_1.NotificationRepository(),
+            this.postService = post_service_1.postService;
         this.cloudService = cloud_service_js_1.cloudService;
+        this.notificationService = notification_service_js_1.notificationService;
     }
     async createComment(user, { postId }, { content, mentions }, files) {
         let attachments = [];
@@ -38,9 +45,15 @@ class commentService {
                 attachments,
             },
         });
+        if (!comment.createdBy.equals(user._id)) {
+            await this.notificationService.sendNotifications({
+                tokens: await this.notificationService.getFCMs({ userId: comment.createdBy }),
+                notification: { title: "Comment session", body: "New Comment Done" },
+            });
+        }
         return comment.toJSON();
     }
-    async reply(user, { postId }, { content, mentions, commentId }, files) {
+    async reply(user, { postId }, { content, mentions, commentId, FCM }, files) {
         let attachments = [];
         const folderId = (0, otp_js_1.createNumberOtp)();
         const parentComment = await this.commentRepository.findOne({
@@ -68,9 +81,21 @@ class commentService {
                 content,
                 mentions,
                 attachments,
-                commentId
+                commentId,
             },
         });
+        if (!parentComment.createdBy.equals(user._id)) {
+            await this.notificationService.sendNotifications({
+                tokens: await this.notificationService.getFCMs({ userId: parentComment.createdBy }),
+                notification: { title: "Reply session", body: "New reply Done" },
+            });
+            await this.notificationService.create({
+                sender_id: user._id,
+                recipient_id: parentComment.createdBy,
+                type: notifaction_enum_js_1.NotificationTypeEnum.REPLY,
+                comment_id: parentComment._id,
+            });
+        }
         return comment.toJSON();
     }
     async getAllCommentsOnPost(user, postId, { page, limit }) {
@@ -93,14 +118,17 @@ class commentService {
             limit: pageSize,
         };
     }
-    async getSinglePost(commentId) {
-        const existComment = await this.commentRepository.findById({
-            id: commentId,
+    async getSingleComment(commentId) {
+        const existComment = await this.commentRepository.find({
+            filter: { _id: commentId }
         });
-        if (!existComment) {
+        const replies = await this.commentRepository.find({
+            filter: { commentId: commentId }
+        });
+        if (!existComment.length) {
             throw new domain_exception_js_1.NotFoundException("this comment not found");
         }
-        return existComment;
+        return { ...existComment[0].toObject(), replies };
     }
     async update(user, data, commentId) {
         const comment = await this.commentRepository.findById({
@@ -138,6 +166,12 @@ class commentService {
         if (!data.deletedCount) {
             throw new domain_exception_js_1.NotFoundException("invalid message id");
         }
+        await this.commentRepository.deleteMany({
+            filter: { commentId: commentId },
+        });
+        await this.notificationRepository.deleteMany({
+            filter: { comment_id: commentId },
+        });
         return data;
     }
 }

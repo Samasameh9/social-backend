@@ -1,3 +1,4 @@
+import { ListDto } from './../post/dto/post.dto';
 import { postService, PostService } from "./../post/post.service";
 import mongoose from "mongoose";
 import { CommentRepository } from "../../common/repository/comment.repository.js";
@@ -16,11 +17,14 @@ import {
   CloudService,
 } from "../../common/service/cloud.service.js";
 import { createNumberOtp } from "../../common/utilis/email/otp.js";
-import { toObjectId } from "../../common/utilis/objectId.js";
-import { randomUUID } from "node:crypto";
+import { notificationService, NotificationService } from '../notification/notification.service.js';
+import { NotificationTypeEnum } from '../../common/enum/notifaction.enum.js';
+import { NotificationRepository } from '../../common/repository/notification.repository.js';
 
 export class commentService {
+    private notificationService: NotificationService;
   private readonly commentRepository: CommentRepository;
+   private notificationRepository: NotificationRepository;
   private readonly postRepository: PostRepository;
   private postService: PostService;
   private cloudService: CloudService;
@@ -28,8 +32,10 @@ export class commentService {
   constructor() {
     this.commentRepository = new CommentRepository();
     this.postRepository = new PostRepository();
+    this.notificationRepository = new NotificationRepository(),
     this.postService = postService;
     this.cloudService = cloudService;
+     this.notificationService = notificationService;
   }
   // create comment
   async createComment(
@@ -57,6 +63,12 @@ export class commentService {
         attachments,
       },
     });
+     if (!comment.createdBy.equals(user._id)) {
+  await this.notificationService.sendNotifications({
+    tokens: await this.notificationService.getFCMs({ userId: comment.createdBy }),
+    notification: { title: "Comment session", body: "New Comment Done" },
+  });
+}
     return comment.toJSON();
   }
   //===============================
@@ -64,7 +76,7 @@ export class commentService {
   async reply(
     user: HUser,
     { postId }: ReplyDto["params"],
-    { content, mentions, commentId }: ReplyDto["body"],
+    { content, mentions, commentId,FCM }: ReplyDto["body"],
     files: IFile[],
   ): Promise<IComment> {
     let attachments: string[] = [];
@@ -94,9 +106,23 @@ export class commentService {
         content,
         mentions,
         attachments,
-        commentId
+        commentId,
       },
     });
+   if (!parentComment.createdBy.equals(user._id)) {
+  await this.notificationService.sendNotifications({
+    tokens: await this.notificationService.getFCMs({ userId: parentComment.createdBy }),
+    notification: { title: "Reply session", body: "New reply Done" },
+  });
+    await this.notificationService.create({
+      sender_id: user._id,
+      recipient_id: parentComment.createdBy,
+      type: NotificationTypeEnum.REPLY,
+       comment_id: parentComment._id ,
+    });
+}
+
+    
     return comment.toJSON();
   }
   //=================================
@@ -104,7 +130,7 @@ export class commentService {
   async getAllCommentsOnPost(
     user: HUser,
     postId: mongoose.Types.ObjectId,
-    { page, limit }: { page: number; limit: number },
+    { page, limit }:ListDto['query'],
   ) {
     const {
       docs,
@@ -133,16 +159,21 @@ export class commentService {
   }
   //=====================================
   // get single comment
-  async getSinglePost(
+  async getSingleComment(
     commentId: mongoose.Types.ObjectId,
-  ): Promise<IComment | null | undefined> {
-    const existComment = await this.commentRepository.findById({
-      id: commentId,
+  ) {
+    const existComment = await this.commentRepository.find({
+    filter:{_id: commentId}  
     });
-    if (!existComment) {
+     const replies = await this.commentRepository.find({
+    filter:{commentId: commentId}  
+    });
+  
+    if (!existComment.length) {
       throw new NotFoundException("this comment not found");
     }
-    return existComment;
+  return { ...existComment[0]!.toObject(), replies }
+  
   }
   //====================================
   //update comment
@@ -188,6 +219,12 @@ export class commentService {
     if (!data.deletedCount) {
       throw new NotFoundException("invalid message id");
     }
+     await this.commentRepository.deleteMany({
+    filter: { commentId: commentId },
+  });
+     await this.notificationRepository.deleteMany({
+      filter: { comment_id: commentId },
+    });
     return data;
   }
 }

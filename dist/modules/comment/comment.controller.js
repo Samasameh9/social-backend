@@ -69,11 +69,11 @@ router.post("/reply/:postId", (0, authentication_middleware_js_1.authentication)
 router.get("/all-comments-on-post/:postId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.list), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
-    const data = await comment_service_js_1.default.getAllCommentsOnPost(req.user, req.params.postId, { page, limit });
+    const data = await comment_service_js_1.default.getAllCommentsOnPost(req.user, req.validate.params.postId, req.validate.query);
     return { status: 200, data };
 }));
 router.get("/:commentId", (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const data = await comment_service_js_1.default.getSinglePost(req.params.commentId);
+    const data = await comment_service_js_1.default.getSingleComment(req.params.commentId);
     return { status: 200, data };
 }));
 router.patch("/:commentId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.update), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {

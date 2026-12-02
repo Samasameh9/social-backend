@@ -20,6 +20,7 @@ const notificationSchema = new mongoose.Schema<INotification>(
       type: Boolean,
       default: false,
     },
+    comment_id:{ type: mongoose.Types.ObjectId, ref: "comment" }
   },
 
   {

@@ -3,4 +3,5 @@ export enum NotificationTypeEnum {
   COMMENT = "COMMENT",
   FOLLOW = "FOLLOW",
   MESSAGE = "MESSAGE",
+  REPLY="REPLY"
 }

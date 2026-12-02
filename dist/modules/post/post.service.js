@@ -8,13 +8,16 @@ const cloud_service_js_1 = require("../../common/service/cloud.service.js");
 const otp_js_1 = require("../../common/utilis/email/otp.js");
 const objectId_js_1 = require("../../common/utilis/objectId.js");
 const post_enum_js_1 = require("../../common/enum/post.enum.js");
+const comment_repository_js_1 = require("../../common/repository/comment.repository.js");
 class PostService {
     postRepository;
     userRepository;
+    commentRepository;
     cloudService;
     constructor() {
         this.postRepository = new post_repository_1.PostRepository();
         this.userRepository = new user_repository_js_1.UserRepository();
+        this.commentRepository = new comment_repository_js_1.CommentRepository();
         this.cloudService = cloud_service_js_1.cloudService;
     }
     getPrivacy(user) {
@@ -209,6 +212,9 @@ class PostService {
         if (!data.deletedCount) {
             throw new domain_exception_js_1.NotFoundException("invalid message id");
         }
+        await this.commentRepository.deleteMany({
+            filter: { postId: post._id }
+        });
         return data;
     }
     async react(user, { postId }, { reaction }) {

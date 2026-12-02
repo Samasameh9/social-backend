@@ -14,7 +14,6 @@ import { promisify } from "node:util";
 import { pipeline } from "node:stream";
 const s3ResponsePipe = promisify(pipeline);
 import { cloudService } from "./common/service/cloud.service.js";
-import { notificationService } from "./common/service/notification.service.js";
 import { createHandler } from "graphql-http/lib/use/express";
 import { schema } from "./modules/graphql/schema.js";
 import { authentication } from "./middleware/authentication.middleware.js";
@@ -85,21 +84,7 @@ app.get(
     return await s3ResponsePipe(Body as NodeJS.ReadableStream, res);
   },
 );
-app.post(
-  "/send-notification",
-  async (
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction,
-  ): Promise<express.Response> => {
-    const token = req.body.token;
-    await notificationService.sendNotification({
-      token,
-      notification: { title: "hello", body: "lorem" },
-    });
-    return res.status(200).json({ message: "done" });
-  },
-);
+
 
 app.use("/auth", authenticationController);
 app.use("/user", userController);

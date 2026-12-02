@@ -1,7 +1,7 @@
+import { generalValidationFields } from './../../common/utilis/validation';
 import { PrivacyPostEnum, ReactionEnum } from './../../common/enum/post.enum';
 import z from "zod";
 import { LanguageEnum } from "../../common/enum/security.enum.js";
-import { generalValidationFields } from "../../common/utilis/validation.js";
 
 
 export const createComment = (lang: LanguageEnum) => {
@@ -48,6 +48,7 @@ export const reply = (lang: LanguageEnum) => {
           .max(5)
           .optional(),
           commentId:generalValidationFields.id(lang),
+          FCM:z.string().optional(),
         
 
       }),
@@ -116,6 +117,9 @@ export const list = (lang: LanguageEnum) => {
       limit: z.coerce.number().min(1),
       search:z.string().optional()
     }),
+    params:z.strictObject({
+      postId:generalValidationFields.id(lang)
+    })
   });
 };
 

@@ -1,7 +1,3 @@
-import {
-  NotificationService,
-  notificationService,
-} from "./../../common/service/notification.service";
 import { UserRepository } from "./../../common/repository/user.repository";
 import {
   BadRequestException,
@@ -37,6 +33,7 @@ import {
 import { OAuth2Client, TokenPayload } from "google-auth-library";
 import { WEB_CLIENT_IDS } from "../../config.js";
 import { HUser } from "../../DB/model/user.model.js";
+import { notificationService, NotificationService } from "../notification/notification.service.js";
 export class AuthenticationService {
   private userRepository: UserRepository;
   private notificationService: NotificationService;

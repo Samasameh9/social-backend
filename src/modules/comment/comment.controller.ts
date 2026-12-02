@@ -20,6 +20,7 @@ import mongoose from "mongoose";
 import * as validators from "./comment.validation";
 import { validation } from "../../middleware/validation.middleware.js";
 import { IFile } from "../../common/types/multer.type.js";
+import { ListDto } from "./dto/comment.dto.js";
 
 const router: RouterType = Router({ strict: true, caseSensitive: true });
 
@@ -74,7 +75,8 @@ router.post(
         req.user,
         req.validate.params,
         req.validate.body,
-        req.files as IFile[]
+        req.files as IFile[],
+        
       );
 
       return { status: 201, data };
@@ -92,8 +94,8 @@ router.get(
     const limit = Number(req.query.limit) || 10;
     const data = await commentService.getAllCommentsOnPost(
       req.user,
-      req.params.postId as unknown as mongoose.Types.ObjectId,
-      { page, limit },
+      req.validate.params.postId,
+      req.validate.query as ListDto['query'],
     );
     return { status: 200, data };
   }),
@@ -109,7 +111,7 @@ router.get(
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IComment | null | undefined>> => {
-      const data = await commentService.getSinglePost(
+      const data = await commentService.getSingleComment(
         req.params.commentId as unknown as mongoose.Types.ObjectId,
       );
       return { status: 200, data };
