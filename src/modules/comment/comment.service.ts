@@ -1,53 +1,109 @@
+import { postService, PostService } from "./../post/post.service";
 import mongoose from "mongoose";
 import { CommentRepository } from "../../common/repository/comment.repository.js";
 import { HComment } from "../../DB/model/comment.model.js";
 import { IComment } from "../../common/interface/comment.interface.js";
-import { ForbiddenRequestException, NotFoundException } from "../../common/exception/domain.exception.js";
+import {
+  ForbiddenRequestException,
+  NotFoundException,
+} from "../../common/exception/domain.exception.js";
 import { PostRepository } from "../../common/repository/post.repository.js";
 import { HUser } from "../../DB/model/user.model.js";
+import { CreateCommentDto, ReplyDto } from "./dto/comment.dto.js";
+import { IFile } from "../../common/types/multer.type.js";
+import {
+  cloudService,
+  CloudService,
+} from "../../common/service/cloud.service.js";
+import { createNumberOtp } from "../../common/utilis/email/otp.js";
+import { toObjectId } from "../../common/utilis/objectId.js";
+import { randomUUID } from "node:crypto";
 
 export class commentService {
   private readonly commentRepository: CommentRepository;
   private readonly postRepository: PostRepository;
+  private postService: PostService;
+  private cloudService: CloudService;
 
   constructor() {
     this.commentRepository = new CommentRepository();
     this.postRepository = new PostRepository();
+    this.postService = postService;
+    this.cloudService = cloudService;
   }
   // create comment
   async createComment(
     user: HUser,
-    postId: mongoose.Types.ObjectId,
-    {
-      content,
-      files,
-    }: {
-      content?: string | undefined;
-      files?: Express.Multer.File[];
-    },
+    { postId }: CreateCommentDto["params"],
+    { content, mentions }: CreateCommentDto["body"],
+    files: IFile[],
   ): Promise<IComment> {
-    const existPost = await this.postRepository.findById({
-      id: postId,
-    });
-    if (!existPost) {
-      throw new NotFoundException("this post not found");
+    let attachments: string[] = [];
+    const folderId = createNumberOtp();
+    const post = await this.postService.getPost(postId, user);
+    if (files?.length) {
+      attachments = await this.cloudService.uploadAssets({
+        files,
+        folder: `post/${post.folderId}comments/${folderId}`,
+      });
     }
-    
-    const comment = await this.commentRepository.create({
+    const comment = await this.commentRepository.createOne({
       data: {
+        folderId,
         createdBy: user._id,
         postId,
         content,
-        attachments: files?.map((file) => file.path),
+        mentions,
+        attachments,
       },
-    })
-    return comment;
+    });
+    return comment.toJSON();
+  }
+  //===============================
+  // create reply
+  async reply(
+    user: HUser,
+    { postId }: ReplyDto["params"],
+    { content, mentions, commentId }: ReplyDto["body"],
+    files: IFile[],
+  ): Promise<IComment> {
+    let attachments: string[] = [];
+    const folderId = createNumberOtp();
+    const parentComment = await this.commentRepository.findOne({
+      filter: { _id: commentId },
+      options: {
+        populate: [
+          { path: "postId", match: { ...this.postService.getPrivacy(user) } },
+        ],
+      },
+    });
+    if (!parentComment?.postId) {
+      throw new NotFoundException("fail to find matching comment");
+    }
+    if (files?.length) {
+      attachments = await this.cloudService.uploadAssets({
+        files,
+        folder: `post/${postId.toString()}comments/${parentComment.folderId}`,
+      });
+    }
+    const comment = await this.commentRepository.createOne({
+      data: {
+        folderId,
+        createdBy: user._id,
+        postId,
+        content,
+        mentions,
+        attachments,
+        commentId
+      },
+    });
+    return comment.toJSON();
   }
   //=================================
   // get post comments
- async getAllCommentsOnPost(
+  async getAllCommentsOnPost(
     user: HUser,
-    postId:mongoose.Types.ObjectId,
+    postId: mongoose.Types.ObjectId,
     { page, limit }: { page: number; limit: number },
   ) {
     const {
@@ -59,7 +115,7 @@ export class commentService {
       filter: {
         createdBy: user._id,
         isDeleted: false,
-        postId
+        postId,
       },
       page,
       limit,
@@ -77,7 +133,7 @@ export class commentService {
   }
   //=====================================
   // get single comment
- async getSinglePost(
+  async getSinglePost(
     commentId: mongoose.Types.ObjectId,
   ): Promise<IComment | null | undefined> {
     const existComment = await this.commentRepository.findById({
@@ -90,7 +146,7 @@ export class commentService {
   }
   //====================================
   //update comment
- async update(
+  async update(
     user: HUser,
     data: Partial<IComment>,
     commentId: mongoose.Types.ObjectId,
@@ -116,24 +172,24 @@ export class commentService {
   }
   //===============================
   //delete comment
-   async delete(commentId: mongoose.Types.ObjectId, user: HUser) {
-      const comment = await this.commentRepository.findById({
-        id: commentId,
-      });
-      if (!comment || comment.isDeleted) {
-        throw new NotFoundException("comment not found");
-      }
-      if (!comment.createdBy.equals(user._id)) {
-        throw new ForbiddenRequestException("You are not allowed to delete");
-      }
-      const data = await this.commentRepository.deleteOne({
-        filter: { createdBy: user._id, _id: commentId },
-      });
-      if (!data.deletedCount) {
-        throw new NotFoundException("invalid message id");
-      }
-      return data;
+  async delete(commentId: mongoose.Types.ObjectId, user: HUser) {
+    const comment = await this.commentRepository.findById({
+      id: commentId,
+    });
+    if (!comment || comment.isDeleted) {
+      throw new NotFoundException("comment not found");
     }
+    if (!comment.createdBy.equals(user._id)) {
+      throw new ForbiddenRequestException("You are not allowed to delete");
+    }
+    const data = await this.commentRepository.deleteOne({
+      filter: { createdBy: user._id, _id: commentId },
+    });
+    if (!data.deletedCount) {
+      throw new NotFoundException("invalid message id");
+    }
+    return data;
+  }
 }
 
 export default new commentService();

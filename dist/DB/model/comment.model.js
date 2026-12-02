@@ -5,6 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommentModel = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
+const post_model_js_1 = require("./post.model.js");
 const commentSchema = new mongoose_1.default.Schema({
     createdBy: { type: mongoose_1.default.Types.ObjectId, required: true, ref: "user" },
     postId: {
@@ -20,12 +21,13 @@ const commentSchema = new mongoose_1.default.Schema({
             return !this.attachments?.length;
         },
     },
+    folderId: { type: Number, required: true },
+    mentions: [{ type: mongoose_1.default.Types.ObjectId, ref: "user" }],
     attachments: { type: [String] },
-    likes: { type: mongoose_1.default.Types.ObjectId, ref: "user" },
-    parentComment: {
+    reactions: [post_model_js_1.reactionSchema],
+    commentId: {
         type: mongoose_1.default.Types.ObjectId,
         ref: "comment",
-        default: null,
     },
     isDeleted: {
         type: Boolean,
@@ -37,5 +39,11 @@ const commentSchema = new mongoose_1.default.Schema({
     toObject: { virtuals: true },
     strict: true,
     strictQuery: true,
+});
+commentSchema.virtual("replies", {
+    localField: "_id",
+    foreignField: "commentId",
+    ref: "comment",
+    justOne: true,
 });
 exports.CommentModel = mongoose_1.default.models.comment || mongoose_1.default.model("comment", commentSchema);

@@ -52,15 +52,21 @@ router.post("/:postId", (0, authentication_middleware_js_1.authentication)(), (0
     }).array("attachments"),
     validation: local_multer_js_1.FileValidation.image,
     customPath: "Comment",
-}), (0, validation_middleware_js_1.validation)(validators.createCommentValidation), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const { content } = req.validate.body;
-    const data = await comment_service_js_1.default.createComment(req.user, req.params.postId, {
-        content,
-        files: req.files,
-    });
+}), (0, validation_middleware_js_1.validation)(validators.createComment), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    const data = await comment_service_js_1.default.createComment(req.user, req.validate.params, req.validate.body, req.files);
     return { status: 201, data };
 }));
-router.get("/all-comments-on-post/:postId", (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+router.post("/reply/:postId", (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({
+    multerMiddleware: (0, local_multer_js_1.localFileUpload)({
+        storageApproach: multer_enum_js_1.StorageApproachEnum.MEMORY,
+    }).array("attachments"),
+    validation: local_multer_js_1.FileValidation.image,
+    customPath: "Comment",
+}), (0, validation_middleware_js_1.validation)(validators.reply), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    const data = await comment_service_js_1.default.reply(req.user, req.validate.params, req.validate.body, req.files);
+    return { status: 201, data };
+}));
+router.get("/all-comments-on-post/:postId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.list), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
     const data = await comment_service_js_1.default.getAllCommentsOnPost(req.user, req.params.postId, { page, limit });
@@ -70,7 +76,7 @@ router.get("/:commentId", (0, authentication_middleware_js_1.authentication)(), 
     const data = await comment_service_js_1.default.getSinglePost(req.params.commentId);
     return { status: 200, data };
 }));
-router.patch("/:commentId", (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+router.patch("/:commentId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.update), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     const data = await comment_service_js_1.default.update(req.user, req.body, req.params.commentId);
     return { res, data };
 }));

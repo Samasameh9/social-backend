@@ -18,3 +18,4 @@ __exportStar(require("./validation"), exports);
 __exportStar(require("./objectId"), exports);
 __exportStar(require("./email"), exports);
 __exportStar(require("./issuer"), exports);
+__exportStar(require("./gqlAuth"), exports);

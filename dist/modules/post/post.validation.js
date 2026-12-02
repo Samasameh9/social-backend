@@ -3,10 +3,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.posIdValidation = exports.update = exports.createPost = void 0;
+exports.posIdValidation = exports.getPost = exports.react = exports.list = exports.update = exports.createPost = void 0;
+const post_enum_1 = require("./../../common/enum/post.enum");
 const zod_1 = __importDefault(require("zod"));
 const validation_js_1 = require("../../common/utilis/validation.js");
-const post_enum_js_1 = require("../../common/enum/post.enum.js");
 const createPost = (lang) => {
     return zod_1.default
         .object({
@@ -17,8 +17,10 @@ const createPost = (lang) => {
                 .min(1)
                 .max(5)
                 .optional(),
-            allowShare: zod_1.default.coerce.boolean().default(true),
-            privacy: zod_1.default.coerce.number().default(post_enum_js_1.PrivacyPostEnum.PUBLIC),
+            allowShare: zod_1.default
+                .stringbool({ truthy: ["true"], falsy: ["false"] })
+                .default(true),
+            privacy: zod_1.default.coerce.number().pipe(zod_1.default.union([zod_1.default.literal(post_enum_1.PrivacyPostEnum.FRIEND), zod_1.default.literal(post_enum_1.PrivacyPostEnum.PUBLIC), zod_1.default.literal(post_enum_1.PrivacyPostEnum.ONLY_ME)])).default(post_enum_1.PrivacyPostEnum.PUBLIC),
         }),
         files: zod_1.default.array(validation_js_1.generalValidationFields.file(lang).optional()).optional(),
     })
@@ -33,13 +35,6 @@ const createPost = (lang) => {
         }
         if (data.body?.mentions?.length) {
             data.body.mentions = [...new Set(data.body.mentions)];
-        }
-        if (!Object.values(post_enum_js_1.PrivacyPostEnum).includes(data.body.privacy)) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["privacy"],
-                message: "invalid privacy",
-            });
         }
     });
 };
@@ -63,7 +58,7 @@ const update = (lang) => {
                 .optional(),
             removeAttachments: zod_1.default.array(zod_1.default.string()).min(1).optional(),
             allowShare: zod_1.default.coerce.boolean().default(true),
-            privacy: zod_1.default.coerce.number().default(post_enum_js_1.PrivacyPostEnum.PUBLIC).optional(),
+            privacy: zod_1.default.coerce.number().default(post_enum_1.PrivacyPostEnum.PUBLIC).optional(),
         }),
         files: zod_1.default.array(validation_js_1.generalValidationFields.file(lang).optional()).optional(),
     })
@@ -81,6 +76,33 @@ const update = (lang) => {
     });
 };
 exports.update = update;
+const list = (lang) => {
+    return zod_1.default.object({
+        query: zod_1.default.strictObject({
+            page: zod_1.default.coerce.number().min(1),
+            limit: zod_1.default.coerce.number().min(1),
+            search: zod_1.default.string().optional()
+        }),
+    });
+};
+exports.list = list;
+const react = (lang) => {
+    return zod_1.default.object({
+        params: zod_1.default.strictObject({
+            postId: validation_js_1.generalValidationFields.id(lang),
+        }),
+        body: zod_1.default.strictObject({
+            reaction: zod_1.default.enum(post_enum_1.ReactionEnum).default(post_enum_1.ReactionEnum.LIKE)
+        }),
+    });
+};
+exports.react = react;
+const getPost = (lang) => {
+    return zod_1.default.strictObject({
+        postId: validation_js_1.generalValidationFields.id(lang),
+    });
+};
+exports.getPost = getPost;
 const posIdValidation = (lang) => {
     return zod_1.default.object({
         params: zod_1.default.strictObject({

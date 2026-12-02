@@ -32,19 +32,16 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const authentication_middleware_js_1 = require("../../middleware/authentication.middleware.js");
 const response_middleware_js_1 = require("../../middleware/response.middleware.js");
-const post_service_js_1 = __importDefault(require("./post.service.js"));
 const validators = __importStar(require("./post.validation"));
 const validation_middleware_js_1 = require("../../middleware/validation.middleware.js");
 const multer_middleware_js_1 = require("../../middleware/multer.middleware.js");
 const local_multer_js_1 = require("../../common/utilis/multer/local.multer.js");
 const multer_enum_js_1 = require("../../common/enum/multer.enum.js");
+const post_service_js_1 = require("./post.service.js");
 const router = (0, express_1.Router)({ strict: true, caseSensitive: true });
 router.post("/", (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({
     multerMiddleware: (0, local_multer_js_1.localFileUpload)({
@@ -54,17 +51,15 @@ router.post("/", (0, authentication_middleware_js_1.authentication)(), (0, multe
     customPath: "Post",
     isRequired: false,
 }), (0, validation_middleware_js_1.validation)(validators.createPost), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const data = await post_service_js_1.default.createPost(req.user, req.validate.body, req.files);
+    const data = await post_service_js_1.postService.createPost(req.user, req.validate.body, req.files);
     return { status: 201, data };
 }));
-router.get("/all-posts", (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
-    const data = await post_service_js_1.default.getAllPosts(req.user, { page, limit });
+router.get("/all-posts", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.list), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    const data = await post_service_js_1.postService.getAllPosts(req.user, req.validate.query);
     return { status: 200, data };
 }));
 router.get("/:postId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.posIdValidation), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const data = await post_service_js_1.default.getSinglePost(req.validate.params.postId);
+    const data = await post_service_js_1.postService.getSinglePost(req.validate.params.postId, req.user);
     return { status: 200, data };
 }));
 router.patch("/:postId", (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({
@@ -75,11 +70,15 @@ router.patch("/:postId", (0, authentication_middleware_js_1.authentication)(), (
     customPath: "Post",
     isRequired: false,
 }), (0, validation_middleware_js_1.validation)(validators.update), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const data = await post_service_js_1.default.update(req.user, req.validate.body, req.files, req.params);
+    const data = await post_service_js_1.postService.update(req.user, req.validate.body, req.files, req.params);
     return { res, data };
 }));
 router.delete("/:postId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.posIdValidation), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
-    const data = await post_service_js_1.default.delete(req.validate.params.postId, req.user);
+    const data = await post_service_js_1.postService.delete(req.validate.params.postId, req.user);
     return { res, data };
+}));
+router.patch("/react/:postId", (0, authentication_middleware_js_1.authentication)(), (0, validation_middleware_js_1.validation)(validators.react), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
+    const data = await post_service_js_1.postService.react(req.user, req.validate.params, req.validate.body);
+    return { status: 200, data };
 }));
 exports.default = router;

@@ -1,7 +1,8 @@
+import { PrivacyPostEnum, ReactionEnum } from './../../common/enum/post.enum';
 import z from "zod";
 import { LanguageEnum } from "../../common/enum/security.enum.js";
 import { generalValidationFields } from "../../common/utilis/validation.js";
-import { PrivacyPostEnum } from "../../common/enum/post.enum.js";
+
 
 export const createPost = (lang: LanguageEnum) => {
   return z
@@ -13,8 +14,10 @@ export const createPost = (lang: LanguageEnum) => {
           .min(1)
           .max(5)
           .optional(),
-        allowShare: z.coerce.boolean().default(true),
-        privacy: z.coerce.number().default(PrivacyPostEnum.PUBLIC),
+        allowShare: z
+          .stringbool({ truthy: ["true"], falsy: ["false"] })
+          .default(true),
+        privacy: z.coerce.number().pipe(z.union([z.literal(PrivacyPostEnum.FRIEND),z.literal(PrivacyPostEnum.PUBLIC),z.literal(PrivacyPostEnum.ONLY_ME)])).default(PrivacyPostEnum.PUBLIC),
       }),
       files: z.array(generalValidationFields.file(lang).optional()).optional(),
     })
@@ -30,13 +33,13 @@ export const createPost = (lang: LanguageEnum) => {
       if (data.body?.mentions?.length) {
         data.body.mentions = [...new Set(data.body.mentions)];
       }
-      if (!Object.values(PrivacyPostEnum).includes(data.body.privacy)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["privacy"],
-          message: "invalid privacy",
-        });
-      }
+      // if (!Object.values(PrivacyPostEnum).includes(data.body.privacy)) {
+      //   ctx.addIssue({
+      //     code: "custom",
+      //     path: ["privacy"],
+      //     message: "invalid privacy",
+      //   });
+      // }
     });
 };
 export const update = (lang: LanguageEnum) => {
@@ -76,6 +79,31 @@ export const update = (lang: LanguageEnum) => {
       }
     });
 };
+export const list = (lang: LanguageEnum) => {
+  return z.object({
+    query: z.strictObject({
+      page: z.coerce.number().min(1),
+      limit: z.coerce.number().min(1),
+      search:z.string().optional()
+    }),
+  });
+};
+
+export const react = (lang: LanguageEnum) => {
+  return z.object({
+      params: z.strictObject({
+      postId: generalValidationFields.id(lang),
+    }),
+    body: z.strictObject({
+     reaction:z.enum(ReactionEnum).default(ReactionEnum.LIKE)
+    }),
+  });
+};
+export const getPost = (lang: LanguageEnum) => {
+  return  z.strictObject({
+      postId: generalValidationFields.id(lang),
+    })
+  }
 
 export const posIdValidation = (lang: LanguageEnum) => {
   return z.object({

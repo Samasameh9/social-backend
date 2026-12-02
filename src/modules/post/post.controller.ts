@@ -1,3 +1,4 @@
+import { IResponse } from './../../common/interface/response.interface';
 import {
   NextFunction,
   Request,
@@ -8,8 +9,6 @@ import {
 import { authentication } from "../../middleware/authentication.middleware.js";
 import { responseFormatter } from "../../middleware/response.middleware.js";
 import { IPost } from "../../common/interface/post.interface.js";
-import { IResponse } from "../../common/interface/response.interface.js";
-import postService from "./post.service.js";
 import * as validators from "./post.validation";
 import { validation } from "../../middleware/validation.middleware.js";
 import { uploadMiddleware } from "../../middleware/multer.middleware.js";
@@ -20,7 +19,9 @@ import {
 import { StorageApproachEnum } from "../../common/enum/multer.enum.js";
 import mongoose from "mongoose";
 import { IFile } from "../../common/types/multer.type.js";
-import { UpdatePostDto } from "./dto/post.dto.js";
+import { ListDto, UpdatePostDto } from "./dto/post.dto.js";
+import { IPaginate } from "../../common/interface/paginate.interface.js";
+import { postService } from './post.service.js';
 
 const router: RouterType = Router({ strict: true, caseSensitive: true });
 
@@ -57,10 +58,9 @@ router.post(
 router.get(
   "/all-posts",
   authentication(),
-  responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
-    const data = await postService.getAllPosts(req.user, { page, limit });
+  validation(validators.list),
+  responseFormatter(async (req: Request, res: Response, next: NextFunction):Promise<IResponse<IPaginate<IPost>>> => {
+    const data = await postService.getAllPosts(req.user, req.validate.query as ListDto['query']);
     return { status: 200, data };
   }),
 );
@@ -78,6 +78,7 @@ router.get(
     ): Promise<IResponse<IPost | null | undefined>> => {
       const data = await postService.getSinglePost(
         req.validate.params.postId as unknown as mongoose.Types.ObjectId,
+        req.user
       );
       return { status: 200, data };
     },
@@ -120,5 +121,24 @@ router.delete(
     );
     return { res, data };
   }),
+);
+router.patch(
+  "/react/:postId",
+  authentication(),
+  validation(validators.react),
+  responseFormatter(
+    async (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ): Promise<IResponse<IPost>> => {
+      const data = await postService.react(
+        req.user,
+        req.validate.params,
+        req.validate.body
+      );
+      return { status: 200, data };
+    },
+  ),
 );
 export default router;

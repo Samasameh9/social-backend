@@ -16,12 +16,10 @@ import { responseFormatter } from "../../middleware/response.middleware.js";
 import { IResponse } from "../../common/interface/response.interface.js";
 import { IComment } from "../../common/interface/comment.interface.js";
 import commentService from "./comment.service.js";
-import { HComment } from "../../DB/model/comment.model.js";
 import mongoose from "mongoose";
 import * as validators from "./comment.validation";
 import { validation } from "../../middleware/validation.middleware.js";
-
-
+import { IFile } from "../../common/types/multer.type.js";
 
 const router: RouterType = Router({ strict: true, caseSensitive: true });
 
@@ -36,24 +34,49 @@ router.post(
     validation: FileValidation.image,
     customPath: "Comment",
   }),
-  validation(validators.createCommentValidation),
+  validation(validators.createComment),
   responseFormatter(
     async (
       req: Request,
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IComment>> => {
-      const { content } = req.validate.body ;
-
       const data = await commentService.createComment(
-        req.user ,
-        req.params.postId as unknown as mongoose.Types.ObjectId,
-        {
-          content,
-          files: req.files as Express.Multer.File[],
-        },
+        req.user,
+        req.validate.params,
+        req.validate.body,
+        req.files as IFile[]
       );
-     
+
+      return { status: 201, data };
+    },
+  ),
+);
+// create reply
+router.post(
+  "/reply/:postId",
+  authentication(),
+  uploadMiddleware({
+    multerMiddleware: localFileUpload({
+      storageApproach: StorageApproachEnum.MEMORY,
+    }).array("attachments"),
+    validation: FileValidation.image,
+    customPath: "Comment",
+  }),
+  validation(validators.reply),
+  responseFormatter(
+    async (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ): Promise<IResponse<IComment>> => {
+      const data = await commentService.reply(
+        req.user,
+        req.validate.params,
+        req.validate.body,
+        req.files as IFile[]
+      );
+
       return { status: 201, data };
     },
   ),
@@ -63,10 +86,15 @@ router.post(
 router.get(
   "/all-comments-on-post/:postId",
   authentication(),
+  validation(validators.list),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
-    const data = await commentService.getAllCommentsOnPost(req.user,req.params.postId as unknown as mongoose.Types.ObjectId, { page, limit });
+    const data = await commentService.getAllCommentsOnPost(
+      req.user,
+      req.params.postId as unknown as mongoose.Types.ObjectId,
+      { page, limit },
+    );
     return { status: 200, data };
   }),
 );
@@ -93,6 +121,7 @@ router.get(
 router.patch(
   "/:commentId",
   authentication(),
+  validation(validators.update),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
     const data = await commentService.update(
       req.user,

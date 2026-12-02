@@ -15,7 +15,7 @@ export interface IPost {
   createdBy: mongoose.Types.ObjectId;
   content?: string;
   attachments?: string[];
-  reaction?: IReaction[];
+  reactions?: IReaction[];
   mentions?:mongoose.Types.ObjectId[];
   privacy: PrivacyPostEnum;
   sharedBy?:mongoose.Types.ObjectId[];

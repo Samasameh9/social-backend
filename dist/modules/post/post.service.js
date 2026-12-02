@@ -1,13 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.postService = void 0;
+exports.postService = exports.PostService = void 0;
 const post_repository_1 = require("./../../common/repository/post.repository");
 const domain_exception_js_1 = require("../../common/exception/domain.exception.js");
 const user_repository_js_1 = require("../../common/repository/user.repository.js");
 const cloud_service_js_1 = require("../../common/service/cloud.service.js");
 const otp_js_1 = require("../../common/utilis/email/otp.js");
 const objectId_js_1 = require("../../common/utilis/objectId.js");
-class postService {
+const post_enum_js_1 = require("../../common/enum/post.enum.js");
+class PostService {
     postRepository;
     userRepository;
     cloudService;
@@ -15,6 +16,27 @@ class postService {
         this.postRepository = new post_repository_1.PostRepository();
         this.userRepository = new user_repository_js_1.UserRepository();
         this.cloudService = cloud_service_js_1.cloudService;
+    }
+    getPrivacy(user) {
+        return {
+            $or: [
+                { privacy: post_enum_js_1.PrivacyPostEnum.PUBLIC },
+                { privacy: post_enum_js_1.PrivacyPostEnum.ONLY_ME, createdBy: user._id },
+                {
+                    privacy: post_enum_js_1.PrivacyPostEnum.FRIEND,
+                    createdBy: { $in: [user._id, ...user.followers] },
+                },
+            ],
+        };
+    }
+    async getPost(postId, user) {
+        const existPost = await this.postRepository.findOne({
+            filter: { _id: postId, ...this.getPrivacy(user) },
+        });
+        if (!existPost) {
+            throw new domain_exception_js_1.NotFoundException("this post not found");
+        }
+        return existPost;
     }
     async createPost(user, { content, privacy, mentions, allowShare }, files) {
         const folderId = (0, otp_js_1.createNumberOtp)();
@@ -44,11 +66,20 @@ class postService {
         });
         return post;
     }
-    async getAllPosts(user, { page, limit }) {
+    async getAllPosts(user, { page, limit, search }) {
         const { docs, pages, currentPage, limit: pageSize, } = await this.postRepository.paginate({
             filter: {
-                createdBy: user._id,
                 isDeleted: false,
+                ...this.getPrivacy(user),
+            },
+            options: {
+                populate: [
+                    {
+                        path: "comments",
+                        match: { commentId: { $exists: false } },
+                        populate: [{ path: "replies", populate: [{ path: "replies" }] }],
+                    },
+                ],
             },
             page,
             limit,
@@ -59,11 +90,12 @@ class postService {
         return {
             docs,
             pages,
-            page: currentPage,
+            currentPage,
             limit: pageSize,
+            count: docs.length,
         };
     }
-    async getSinglePost(postId) {
+    async getSinglePost(postId, user) {
         const existPost = await this.postRepository.findById({
             id: postId,
         });
@@ -90,9 +122,6 @@ class postService {
         }
         removeAttachments = removeAttachments.filter((ele) => post.attachments?.includes(ele));
         const postAttachmentsLength = post.attachments?.length + files.length - removeAttachments.length;
-        if (postAttachmentsLength > 3) {
-            throw new domain_exception_js_1.BadRequestException("post cannot hold more than 3 files");
-        }
         const postContent = content ?? post.content;
         if (!postContent?.length && postAttachmentsLength < 1) {
             throw new domain_exception_js_1.BadRequestException("post cannot be empty");
@@ -105,7 +134,25 @@ class postService {
             });
         }
         const updatedPost = await this.postRepository.findOneUpdate({
-            filter: { _id: postId, createdBy: user._id },
+            filter: {
+                _id: postId,
+                createdBy: user._id,
+                $expr: {
+                    $lte: [
+                        {
+                            $size: {
+                                $setUnion: [
+                                    {
+                                        $setDifference: ["$attachments", removeAttachments],
+                                    },
+                                    newAttachments,
+                                ],
+                            },
+                        },
+                        3,
+                    ],
+                },
+            },
             update: [
                 {
                     $set: {
@@ -164,6 +211,108 @@ class postService {
         }
         return data;
     }
+    async react(user, { postId }, { reaction }) {
+        const post = await this.postRepository.findOneUpdate({
+            filter: {
+                _id: postId,
+                ...this.getPrivacy(user),
+            },
+            update: [
+                {
+                    $set: {
+                        reactions: {
+                            $let: {
+                                vars: {
+                                    allReactions: {
+                                        $ifNull: ["$reactions", []],
+                                    },
+                                },
+                                in: {
+                                    $let: {
+                                        vars: {
+                                            userReactions: {
+                                                $filter: {
+                                                    input: "$$allReactions",
+                                                    as: "item",
+                                                    cond: {
+                                                        $eq: ["$$item.createdBy", user._id],
+                                                    },
+                                                },
+                                            },
+                                        },
+                                        in: {
+                                            $cond: [
+                                                { $gt: [{ $size: "$$userReactions" }, 0] },
+                                                {
+                                                    $cond: [
+                                                        {
+                                                            $eq: [
+                                                                { $first: "$$userReactions.reaction" },
+                                                                reaction,
+                                                            ],
+                                                        },
+                                                        {
+                                                            $filter: {
+                                                                input: "$$allReactions",
+                                                                as: "item",
+                                                                cond: {
+                                                                    $ne: ["$$item.createdBy", user._id],
+                                                                },
+                                                            },
+                                                        },
+                                                        {
+                                                            $map: {
+                                                                input: "$$allReactions",
+                                                                as: "item",
+                                                                in: {
+                                                                    $cond: [
+                                                                        {
+                                                                            $eq: ["$$item.createdBy", user._id],
+                                                                        },
+                                                                        {
+                                                                            $mergeObjects: [
+                                                                                "$$item",
+                                                                                {
+                                                                                    reaction,
+                                                                                    updatedAt: "$$NOW",
+                                                                                },
+                                                                            ],
+                                                                        },
+                                                                        "$$item",
+                                                                    ],
+                                                                },
+                                                            },
+                                                        },
+                                                    ],
+                                                },
+                                                {
+                                                    $concatArrays: [
+                                                        "$$allReactions",
+                                                        [
+                                                            {
+                                                                createdBy: user._id,
+                                                                reaction,
+                                                                createdAt: "$$NOW",
+                                                                updatedAt: "$$NOW",
+                                                            },
+                                                        ],
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            ],
+        });
+        if (!post) {
+            throw new domain_exception_js_1.NotFoundException("this post not found");
+        }
+        return post.toJSON();
+    }
 }
-exports.postService = postService;
-exports.default = new postService();
+exports.PostService = PostService;
+exports.postService = new PostService();

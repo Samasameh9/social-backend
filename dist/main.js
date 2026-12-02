@@ -14,10 +14,14 @@ const node_stream_1 = require("node:stream");
 const s3ResponsePipe = (0, node_util_1.promisify)(node_stream_1.pipeline);
 const cloud_service_js_1 = require("./common/service/cloud.service.js");
 const notification_service_js_1 = require("./common/service/notification.service.js");
+const express_2 = require("graphql-http/lib/use/express");
+const schema_js_1 = require("./modules/graphql/schema.js");
+const authentication_middleware_js_1 = require("./middleware/authentication.middleware.js");
 const app = (0, express_1.default)();
 app.use((0, cors_1.default)(), express_1.default.json());
 app.use("/assets", express_1.default.static("./assets"));
 (0, connection_db_js_1.bootstrapDB)(app, config_js_1.port);
+app.all("/graphql", (0, authentication_middleware_js_1.authentication)(), (0, express_2.createHandler)({ schema: schema_js_1.schema, context: (req) => ({ req }) }));
 app.all("/", async (req, res, next) => {
     return res.status(200).json({ message: "done" });
 });

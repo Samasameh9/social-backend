@@ -15,6 +15,10 @@ import { pipeline } from "node:stream";
 const s3ResponsePipe = promisify(pipeline);
 import { cloudService } from "./common/service/cloud.service.js";
 import { notificationService } from "./common/service/notification.service.js";
+import { createHandler } from "graphql-http/lib/use/express";
+import { schema } from "./modules/graphql/schema.js";
+import { authentication } from "./middleware/authentication.middleware.js";
+
 
 const app: express.Application = express();
 
@@ -22,6 +26,13 @@ app.use(cors(), express.json());
 app.use("/assets", express.static("./assets"));
 
 bootstrapDB(app, port);
+
+
+
+app.all("/graphql",authentication(),createHandler({schema:schema,context:(req)=>({req})}))
+
+
+
 
 app.all(
   "/",
