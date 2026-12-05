@@ -35,21 +35,27 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.postGQLSchema = exports.PostGQLSchema = void 0;
 const PostGQLArgs = __importStar(require("./post.args.gql.js"));
-const PostGQLTypes = __importStar(require("./post.types.gql.js"));
+const postTypes = __importStar(require("./post.types.gql.js"));
 const post_reolver_js_1 = require("./post.reolver.js");
 class PostGQLSchema {
     constructor() { }
     registerQuery() {
         return {
             getPost: {
-                type: PostGQLTypes.getPostType,
+                type: postTypes.onePostType,
                 args: PostGQLArgs.getPost,
                 resolve: post_reolver_js_1.postResolver.getPost
             },
         };
     }
     registerMutation() {
-        return {};
+        return {
+            reactOnPost: {
+                type: postTypes.onePostType,
+                args: PostGQLArgs.reactOnPost,
+                resolve: post_reolver_js_1.postResolver.reactOnPost
+            },
+        };
     }
 }
 exports.PostGQLSchema = PostGQLSchema;

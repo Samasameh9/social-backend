@@ -16,7 +16,7 @@ export class UserGQLSchema {
         resolve: userResolver.welcome,
       },
       profile: {
-        type: UserGQLTypes.profile,
+        type: UserGQLTypes.UserType,
         resolve: this.userResolver.profile
       },
     };

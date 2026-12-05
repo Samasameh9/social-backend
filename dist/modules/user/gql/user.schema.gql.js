@@ -51,7 +51,7 @@ class UserGQLSchema {
                 resolve: user_resolver_js_1.userResolver.welcome,
             },
             profile: {
-                type: UserGQLTypes.profile,
+                type: UserGQLTypes.UserType,
                 resolve: this.userResolver.profile
             },
         };

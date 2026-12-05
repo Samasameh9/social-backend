@@ -26,6 +26,29 @@ import { IPaginate } from "../../common/interface/paginate.interface.js";
 import { PrivacyPostEnum } from "../../common/enum/post.enum.js";
 import { CommentRepository } from "../../common/repository/comment.repository.js";
 
+const postPopulate = [
+  {
+    path: "createdBy",
+    populate: [
+      {
+        path: "followers",
+      },
+      {
+        path: "following",
+      },
+    ],
+  },
+  {
+    path: "mentions",
+  },
+  {
+    path: "sharedBy",
+  },
+  {
+    path: "reactions.createdBy",
+  },
+];
+
 export class PostService {
   private postRepository: PostRepository;
   private userRepository: UserRepository;
@@ -35,7 +58,7 @@ export class PostService {
   constructor() {
     this.postRepository = new PostRepository();
     this.userRepository = new UserRepository();
-    this.commentRepository=new CommentRepository()
+    this.commentRepository = new CommentRepository();
     this.cloudService = cloudService;
   }
   getPrivacy(user: HUser) {
@@ -113,13 +136,7 @@ export class PostService {
         ...this.getPrivacy(user),
       },
       options: {
-        populate: [
-          {
-            path: "comments",
-            match: { commentId: { $exists: false } },
-            populate: [{ path: "replies", populate: [{ path: "replies" }] }],
-          },
-        ],
+        populate: postPopulate,
       },
       page,
       limit,
@@ -141,10 +158,34 @@ export class PostService {
   //get single post
   async getSinglePost(
     postId: mongoose.Types.ObjectId,
-    user:HUser
+    user: HUser,
   ): Promise<IPost | null | undefined> {
-    const existPost = await this.postRepository.findById({
-      id: postId,
+    const existPost = await this.postRepository.findOne({
+      filter: { _id: postId },
+      options: {
+        populate: [
+          {
+            path: "createdBy",
+            populate: [
+              {
+                path: "followers",
+              },
+              {
+                path: "following",
+              },
+            ],
+          },
+          {
+            path: "mentions",
+          },
+          {
+            path: "sharedBy",
+          },
+          {
+            path: "reactions.createdBy",
+          },
+        ],
+      },
     });
     if (!existPost) {
       throw new NotFoundException("this post not found");
@@ -283,8 +324,8 @@ export class PostService {
       throw new NotFoundException("invalid message id");
     }
     await this.commentRepository.deleteMany({
-      filter:{postId:post._id}
-    })
+      filter: { postId: post._id },
+    });
     return data;
   }
   //====================================
@@ -389,6 +430,9 @@ export class PostService {
           },
         },
       ],
+      options:{
+        populate:postPopulate
+      }
     });
 
     if (!post) {

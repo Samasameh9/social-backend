@@ -22,3 +22,4 @@ __exportStar(require("./post.interface.js"), exports);
 __exportStar(require("./comment.interface.js"), exports);
 __exportStar(require("./notification.interface.js"), exports);
 __exportStar(require("./followRequest.interface.js"), exports);
+__exportStar(require("./auth.interface.js"), exports);

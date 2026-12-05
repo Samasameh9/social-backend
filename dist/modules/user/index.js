@@ -21,3 +21,4 @@ exports.userController = void 0;
 var user_controller_js_1 = require("./user.controller.js");
 Object.defineProperty(exports, "userController", { enumerable: true, get: function () { return __importDefault(user_controller_js_1).default; } });
 __exportStar(require("./gql"), exports);
+__exportStar(require("./realtime"), exports);

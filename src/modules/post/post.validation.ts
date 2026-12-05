@@ -1,8 +1,7 @@
-import { PrivacyPostEnum, ReactionEnum } from './../../common/enum/post.enum';
+import { PrivacyPostEnum, ReactionEnum } from "./../../common/enum/post.enum";
 import z from "zod";
 import { LanguageEnum } from "../../common/enum/security.enum.js";
 import { generalValidationFields } from "../../common/utilis/validation.js";
-
 
 export const createPost = (lang: LanguageEnum) => {
   return z
@@ -17,7 +16,16 @@ export const createPost = (lang: LanguageEnum) => {
         allowShare: z
           .stringbool({ truthy: ["true"], falsy: ["false"] })
           .default(true),
-        privacy: z.coerce.number().pipe(z.union([z.literal(PrivacyPostEnum.FRIEND),z.literal(PrivacyPostEnum.PUBLIC),z.literal(PrivacyPostEnum.ONLY_ME)])).default(PrivacyPostEnum.PUBLIC),
+        privacy: z.coerce
+          .number()
+          .pipe(
+            z.union([
+              z.literal(PrivacyPostEnum.FRIEND),
+              z.literal(PrivacyPostEnum.PUBLIC),
+              z.literal(PrivacyPostEnum.ONLY_ME),
+            ]),
+          )
+          .default(PrivacyPostEnum.PUBLIC),
       }),
       files: z.array(generalValidationFields.file(lang).optional()).optional(),
     })
@@ -84,26 +92,43 @@ export const list = (lang: LanguageEnum) => {
     query: z.strictObject({
       page: z.coerce.number().min(1),
       limit: z.coerce.number().min(1),
-      search:z.string().optional()
+      search: z.string().optional(),
     }),
   });
 };
 
 export const react = (lang: LanguageEnum) => {
   return z.object({
-      params: z.strictObject({
+    params: z.strictObject({
       postId: generalValidationFields.id(lang),
     }),
     body: z.strictObject({
-     reaction:z.enum(ReactionEnum).default(ReactionEnum.LIKE)
+      reaction: z.enum(ReactionEnum).default(ReactionEnum.LIKE),
     }),
   });
 };
+export const reactOnPost = (lang: LanguageEnum) => {
+  return z.strictObject({
+    postId: generalValidationFields.id(lang),
+    reaction: z.coerce
+      .number()
+      .pipe(
+        z.union([
+          z.literal(ReactionEnum.CARE),
+          z.literal(ReactionEnum.HAPPY),
+          z.literal(ReactionEnum.LIKE),
+          z.literal(ReactionEnum.LOVE),
+          z.literal(ReactionEnum.SAD),
+        ]),
+      )
+      .default(ReactionEnum.LIKE),
+  });
+};
 export const getPost = (lang: LanguageEnum) => {
-  return  z.strictObject({
-      postId: generalValidationFields.id(lang),
-    })
-  }
+  return z.strictObject({
+    postId: generalValidationFields.id(lang),
+  });
+};
 
 export const posIdValidation = (lang: LanguageEnum) => {
   return z.object({

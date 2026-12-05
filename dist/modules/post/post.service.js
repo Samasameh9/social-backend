@@ -9,6 +9,28 @@ const otp_js_1 = require("../../common/utilis/email/otp.js");
 const objectId_js_1 = require("../../common/utilis/objectId.js");
 const post_enum_js_1 = require("../../common/enum/post.enum.js");
 const comment_repository_js_1 = require("../../common/repository/comment.repository.js");
+const postPopulate = [
+    {
+        path: "createdBy",
+        populate: [
+            {
+                path: "followers",
+            },
+            {
+                path: "following",
+            },
+        ],
+    },
+    {
+        path: "mentions",
+    },
+    {
+        path: "sharedBy",
+    },
+    {
+        path: "reactions.createdBy",
+    },
+];
 class PostService {
     postRepository;
     userRepository;
@@ -76,13 +98,7 @@ class PostService {
                 ...this.getPrivacy(user),
             },
             options: {
-                populate: [
-                    {
-                        path: "comments",
-                        match: { commentId: { $exists: false } },
-                        populate: [{ path: "replies", populate: [{ path: "replies" }] }],
-                    },
-                ],
+                populate: postPopulate,
             },
             page,
             limit,
@@ -99,8 +115,32 @@ class PostService {
         };
     }
     async getSinglePost(postId, user) {
-        const existPost = await this.postRepository.findById({
-            id: postId,
+        const existPost = await this.postRepository.findOne({
+            filter: { _id: postId },
+            options: {
+                populate: [
+                    {
+                        path: "createdBy",
+                        populate: [
+                            {
+                                path: "followers",
+                            },
+                            {
+                                path: "following",
+                            },
+                        ],
+                    },
+                    {
+                        path: "mentions",
+                    },
+                    {
+                        path: "sharedBy",
+                    },
+                    {
+                        path: "reactions.createdBy",
+                    },
+                ],
+            },
         });
         if (!existPost) {
             throw new domain_exception_js_1.NotFoundException("this post not found");
@@ -213,7 +253,7 @@ class PostService {
             throw new domain_exception_js_1.NotFoundException("invalid message id");
         }
         await this.commentRepository.deleteMany({
-            filter: { postId: post._id }
+            filter: { postId: post._id },
         });
         return data;
     }
@@ -313,6 +353,9 @@ class PostService {
                     },
                 },
             ],
+            options: {
+                populate: postPopulate
+            }
         });
         if (!post) {
             throw new domain_exception_js_1.NotFoundException("this post not found");

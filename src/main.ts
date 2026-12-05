@@ -93,4 +93,4 @@ app.use("/comment", commentController);
 app.use("/notification", notificationController);
 
 
-app.use(globalErrorHandling);
+app.use(globalErrorHandling)

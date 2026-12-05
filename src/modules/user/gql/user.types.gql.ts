@@ -1,3 +1,4 @@
+import { IUser } from "./../../../common/interface/user.interface";
 import {
   GraphQLBoolean,
   GraphQLEnumType,
@@ -60,33 +61,40 @@ export const UserGQLGenderEnum = new GraphQLEnumType({
   },
 });
 
-export const profile:GraphQLObjectType= new GraphQLObjectType({
+export const UserType: GraphQLObjectType = new GraphQLObjectType({
   name: "OneUserType",
   fields: () => {
-  return {
+    return {
       _id: { type: new GraphQLNonNull(GraphQLID) },
-    status: { type: new GraphQLNonNull(UserGQLAccountStatusEnum) },
-    changeStatusAt: { type: GraphQLString },
-    firstName: { type: new GraphQLNonNull(GraphQLString) },
-    lastName: { type: new GraphQLNonNull(GraphQLString) },
-    username: { type: GraphQLString },
-    email: { type: new GraphQLNonNull(GraphQLString) },
-    password: { type: GraphQLString },
-    DOB: { type: GraphQLString },
-    image: { type: GraphQLString },
-    coverImage: { type: new GraphQLList(GraphQLString) },
-    confirmEmail: { type: GraphQLString },
-    phone: { type: GraphQLString },
-    changeCredentialsTime: { type: GraphQLString },
-    twoStepVerification: { type: GraphQLBoolean },
-    gender: { type: new GraphQLNonNull(UserGQLGenderEnum) },
-    role: { type: new GraphQLNonNull(UserGQLRoleEnum) },
-    provider: { type: new GraphQLNonNull(UserGQLProviderEnum) },
-    createdAt: { type: GraphQLString },
-    updatedAt: { type: GraphQLString },
-    privacy: { type: new GraphQLNonNull(UserGQLPrivacyEnum) },
-    followers: { type: new GraphQLList(profile) },
-    following: { type: new GraphQLList(profile) },
-  }
+      status: { type: new GraphQLNonNull(UserGQLAccountStatusEnum) },
+      changeStatusAt: { type: GraphQLString },
+      firstName: { type: new GraphQLNonNull(GraphQLString) },
+      lastName: { type: new GraphQLNonNull(GraphQLString) },
+      username: {
+        type: GraphQLString,
+        resolve: (parent: IUser) => {
+          return parent.gender == GenderEnum.Male
+            ? `MR:${parent.firstName} ${parent.lastName}`
+            : `MIS:${parent.firstName} ${parent.lastName}`;
+        },
+      },
+      email: { type: new GraphQLNonNull(GraphQLString) },
+      password: { type: GraphQLString },
+      DOB: { type: GraphQLString },
+      image: { type: GraphQLString },
+      coverImage: { type: new GraphQLList(GraphQLString) },
+      confirmEmail: { type: GraphQLString },
+      phone: { type: GraphQLString },
+      changeCredentialsTime: { type: GraphQLString },
+      twoStepVerification: { type: GraphQLBoolean },
+      gender: { type: new GraphQLNonNull(UserGQLGenderEnum) },
+      role: { type: new GraphQLNonNull(UserGQLRoleEnum) },
+      provider: { type: new GraphQLNonNull(UserGQLProviderEnum) },
+      createdAt: { type: GraphQLString },
+      updatedAt: { type: GraphQLString },
+      privacy: { type: new GraphQLNonNull(UserGQLPrivacyEnum) },
+      followers: { type: new GraphQLList(UserType) },
+      following: { type: new GraphQLList(UserType) },
+    };
   },
 });

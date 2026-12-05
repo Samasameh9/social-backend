@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.profile = exports.UserGQLGenderEnum = exports.UserGQLPrivacyEnum = exports.UserGQLProviderEnum = exports.UserGQLRoleEnum = exports.UserGQLAccountStatusEnum = exports.sayHiType = void 0;
+exports.UserType = exports.UserGQLGenderEnum = exports.UserGQLPrivacyEnum = exports.UserGQLProviderEnum = exports.UserGQLRoleEnum = exports.UserGQLAccountStatusEnum = exports.sayHiType = void 0;
 const graphql_1 = require("graphql");
 const user_enum_js_1 = require("../../../common/enum/user.enum.js");
 exports.sayHiType = new graphql_1.GraphQLObjectType({
@@ -44,7 +44,7 @@ exports.UserGQLGenderEnum = new graphql_1.GraphQLEnumType({
         MALE: { value: user_enum_js_1.GenderEnum.Male },
     },
 });
-exports.profile = new graphql_1.GraphQLObjectType({
+exports.UserType = new graphql_1.GraphQLObjectType({
     name: "OneUserType",
     fields: () => {
         return {
@@ -53,7 +53,14 @@ exports.profile = new graphql_1.GraphQLObjectType({
             changeStatusAt: { type: graphql_1.GraphQLString },
             firstName: { type: new graphql_1.GraphQLNonNull(graphql_1.GraphQLString) },
             lastName: { type: new graphql_1.GraphQLNonNull(graphql_1.GraphQLString) },
-            username: { type: graphql_1.GraphQLString },
+            username: {
+                type: graphql_1.GraphQLString,
+                resolve: (parent) => {
+                    return parent.gender == user_enum_js_1.GenderEnum.Male
+                        ? `MR:${parent.firstName} ${parent.lastName}`
+                        : `MIS:${parent.firstName} ${parent.lastName}`;
+                },
+            },
             email: { type: new graphql_1.GraphQLNonNull(graphql_1.GraphQLString) },
             password: { type: graphql_1.GraphQLString },
             DOB: { type: graphql_1.GraphQLString },
@@ -69,8 +76,8 @@ exports.profile = new graphql_1.GraphQLObjectType({
             createdAt: { type: graphql_1.GraphQLString },
             updatedAt: { type: graphql_1.GraphQLString },
             privacy: { type: new graphql_1.GraphQLNonNull(exports.UserGQLPrivacyEnum) },
-            followers: { type: new graphql_1.GraphQLList(exports.profile) },
-            following: { type: new graphql_1.GraphQLList(exports.profile) },
+            followers: { type: new graphql_1.GraphQLList(exports.UserType) },
+            following: { type: new graphql_1.GraphQLList(exports.UserType) },
         };
     },
 });
