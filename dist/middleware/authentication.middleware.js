@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GQLauthorization = exports.authorization = exports.authentication = exports.bearerAuth = void 0;
+exports.SocketAuthorization = exports.GQLauthorization = exports.authorization = exports.authentication = exports.bearerAuth = void 0;
 const token_service_1 = require("./../common/service/token.service");
 const domain_exception_1 = require("./../common/exception/domain.exception");
 const security_enum_1 = require("./../common/enum/security.enum");
+const gql_exception_js_1 = require("../common/exception/gql.exception.js");
 const bearerAuth = async ({ req, tokenType = security_enum_1.TokenTypeEnum.ACCESS, }) => {
     const [key, credentials] = (req.headers["authorization"]?.split(" ") ||
         []);
@@ -56,7 +57,13 @@ const authorization = (accessRole) => {
 exports.authorization = authorization;
 const GQLauthorization = async (accessRole, user) => {
     if (user.role < accessRole) {
-        throw new domain_exception_1.ForbiddenRequestException("Forbidden account");
+        throw (0, gql_exception_js_1.toGQLError)(new domain_exception_1.ForbiddenRequestException("Forbidden account"));
     }
 };
 exports.GQLauthorization = GQLauthorization;
+const SocketAuthorization = async (accessRole, user) => {
+    if (user.role < accessRole) {
+        throw new domain_exception_1.ForbiddenRequestException("Forbidden account");
+    }
+};
+exports.SocketAuthorization = SocketAuthorization;

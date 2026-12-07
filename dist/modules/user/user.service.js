@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.userService = exports.UserService = void 0;
+const chat_repository_1 = require("./../../common/repository/chat.repository");
 const followRequest_repository_1 = require("./../../common/repository/followRequest.repository");
 const cloud_service_1 = require("./../../common/service/cloud.service");
 const security_enum_js_1 = require("../../common/enum/security.enum.js");
@@ -11,16 +12,19 @@ const token_service_js_1 = require("../../common/service/token.service.js");
 const objectId_js_1 = require("../../common/utilis/objectId.js");
 const config_js_1 = require("../../config.js");
 const followRequest_enum_js_1 = require("../../common/enum/followRequest.enum.js");
+const chat_enum_js_1 = require("../../common/enum/chat.enum.js");
 class UserService {
     userRepository;
     followRequestRepository;
     cachService;
     tokenService;
     cloudService;
+    chatRepository;
     constructor() {
         this.cachService = cashe_service_js_1.cachService;
         this.followRequestRepository = new followRequest_repository_1.FollowRequestRepository();
         this.userRepository = new user_repository_js_1.UserRepository();
+        this.chatRepository = new chat_repository_1.ChatRepository();
         this.tokenService = token_service_js_1.tokenService;
         this.cloudService = cloud_service_1.cloudService;
     }
@@ -78,18 +82,32 @@ class UserService {
         return user.toJSON();
     }
     async profile(account) {
-        const cachedProfile = await this.cachService.get({
-            key: this.tokenService.userBaseKey({ userId: account._id }),
-        });
+        const key = this.tokenService.userBaseKey({ userId: account._id });
+        const cachedProfile = await this.cachService.get({ key });
         if (cachedProfile) {
             return cachedProfile;
         }
+        const groups = await this.chatRepository.find({
+            filter: {
+                participants: { $elemMatch: { $eq: account._id } },
+                type: chat_enum_js_1.ChatTypeEnum.GROUP,
+            },
+        });
+        const user = await this.userRepository.findOne({
+            filter: { _id: account._id },
+            options: {
+                populate: [{ path: "followers" }, { path: "following" }],
+            },
+        });
+        if (!user) {
+            throw new domain_exception_js_1.NotFoundException("user not found");
+        }
         await this.cachService.set({
-            key: this.tokenService.userBaseKey({ userId: account._id }),
-            value: account,
+            key,
+            value: { user, groups },
             ttl: 300,
         });
-        return account;
+        return { user, groups };
     }
     async update(user, data) {
         const account = await this.userRepository.findByIdUpdate({

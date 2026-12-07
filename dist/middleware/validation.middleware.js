@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GQLvalidation = exports.validation = void 0;
+exports.Socketvalidation = exports.GQLvalidation = exports.validation = void 0;
 const security_enum_js_1 = require("../common/enum/security.enum.js");
 const domain_exception_js_1 = require("../common/exception/domain.exception.js");
 const gql_exception_js_1 = require("../common/exception/gql.exception.js");
@@ -31,3 +31,12 @@ const GQLvalidation = async (schema, ctx, args) => {
     return validationResult.data;
 };
 exports.GQLvalidation = GQLvalidation;
+const Socketvalidation = async (schema, socket, args) => {
+    const lang = Number(socket.handshake.headers["accept-language"] ?? security_enum_js_1.LanguageEnum.EN);
+    const validationResult = schema(lang).safeParse(args);
+    if (!validationResult.success) {
+        throw new domain_exception_js_1.BadRequestException("validation error", validationResult.error.issues);
+    }
+    return validationResult.data;
+};
+exports.Socketvalidation = Socketvalidation;

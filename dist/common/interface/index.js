@@ -23,3 +23,4 @@ __exportStar(require("./comment.interface.js"), exports);
 __exportStar(require("./notification.interface.js"), exports);
 __exportStar(require("./followRequest.interface.js"), exports);
 __exportStar(require("./auth.interface.js"), exports);
+__exportStar(require("./chat.interface.js"), exports);

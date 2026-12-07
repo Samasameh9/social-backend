@@ -1,3 +1,4 @@
+import { ChatGateway, chatGateway } from './../chat/realtime/chat.gateway';
 import {
   RealTimeService,
   realTimeService,
@@ -16,10 +17,16 @@ import { userGateway } from "../user/index.js";
 export class RealTimeGateway {
   private io!: Server;
   private readonly tokenService: TokenService;
-  private readonly realTimeService: RealTimeService;
+  public readonly realTimeService: RealTimeService;
+  private readonly chatGateway: ChatGateway;
+
   constructor() {
     this.tokenService = tokenService;
     this.realTimeService = realTimeService;
+    this.chatGateway=chatGateway
+  }
+  getIo(){
+    return this.io
   }
   authentication = async (socket: IAuthSocket, next: Function) => {
     try {
@@ -50,6 +57,7 @@ export class RealTimeGateway {
 
     this.io.on("connection", async (socket: IAuthSocket) => {
       userGateway.registerEvents(socket, this.io);
+      chatGateway.registerEvents(socket,this.io)
       socket.on("disconnect", async () => {
         await this.realTimeService.removeSocket({
           userId: socket.data.user._id,

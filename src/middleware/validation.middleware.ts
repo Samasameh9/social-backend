@@ -4,6 +4,7 @@ import { BadRequestException } from "../common/exception/domain.exception.js";
 import type { ZodType } from "zod";
 import { GraphQLError } from "graphql";
 import { toGQLError } from "../common/exception/gql.exception.js";
+import { IAuthSocket } from "../common/interface/auth.interface.js";
 
 type validationInputType = (lang: LanguageEnum) => ZodType;
 export const validation = (schema: validationInputType) => {
@@ -42,5 +43,20 @@ export const GQLvalidation = async <T>(
       ),
     );
   }
+  return validationResult.data as T;
+};
+
+export const Socketvalidation = async <T>(
+  schema: validationInputType,
+  socket: IAuthSocket,
+  args: T,
+): Promise<T> => {
+  const lang = Number(socket.handshake.headers["accept-language"] ?? LanguageEnum.EN);
+  const validationResult = schema(lang).safeParse(args);
+  if (!validationResult.success) {
+     throw new BadRequestException(
+        "validation error",
+        validationResult.error.issues,
+      )}
   return validationResult.data as T;
 };

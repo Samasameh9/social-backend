@@ -7,6 +7,7 @@ import {
 import { TokenTypeEnum } from "./../common/enum/security.enum";
 import { NextFunction, Request, Response } from "express";
 import { HUser } from "../DB/model/user.model.js";
+import { toGQLError } from "../common/exception/gql.exception.js";
 
 export const bearerAuth = async ({
   req,
@@ -73,6 +74,14 @@ export const authorization = (accessRole: RoleEnum) => {
 };
 
 export const GQLauthorization =async (accessRole: RoleEnum,user:HUser) => {
+
+    if (user.role < accessRole) {
+      throw toGQLError(new ForbiddenRequestException("Forbidden account")) ;
+    }
+
+};
+
+export const SocketAuthorization =async (accessRole: RoleEnum,user:HUser) => {
 
     if (user.role < accessRole) {
       throw new ForbiddenRequestException("Forbidden account");

@@ -49,4 +49,5 @@ app.use("/user", index_1.userController);
 app.use("/post", index_1.postController);
 app.use("/comment", index_1.commentController);
 app.use("/notification", index_1.notificationController);
+app.use("/chat", index_1.chatController);
 app.use(error_middleware_js_1.globalErrorHandling);

@@ -1,3 +1,4 @@
+import { ChatRepository } from "./../../common/repository/chat.repository";
 import { FollowRequestRepository } from "./../../common/repository/followRequest.repository";
 import {
   CloudService,
@@ -30,6 +31,8 @@ import mongoose from "mongoose";
 import { FollowRequestDto } from "./dto/user.dto.js";
 import { IFollowRequest } from "../../common/interface/followRequest.interface.js";
 import { FollowRequestStatusEnum } from "../../common/enum/followRequest.enum.js";
+import { ChatTypeEnum } from "../../common/enum/chat.enum.js";
+import { IChat } from "../../common/interface/chat.interface.js";
 
 export class UserService {
   private readonly userRepository: UserRepository;
@@ -37,11 +40,13 @@ export class UserService {
   private readonly cachService: CachService;
   private readonly tokenService: TokenService;
   private readonly cloudService: CloudService;
+  private chatRepository: ChatRepository;
 
   constructor() {
     this.cachService = cachService;
     this.followRequestRepository = new FollowRequestRepository();
     this.userRepository = new UserRepository();
+    this.chatRepository = new ChatRepository();
     this.tokenService = tokenService;
     this.cloudService = cloudService;
   }
@@ -143,19 +148,40 @@ export class UserService {
 
   //======================================
   // profile
-  async profile(account: HUser): Promise<HUser> {
-    const cachedProfile = await this.cachService.get({
-      key: this.tokenService.userBaseKey({ userId: account._id }),
-    });
+  async profile(account: HUser): Promise<{ user: IUser ,groups: IChat[] }> {
+    const key = this.tokenService.userBaseKey({ userId: account._id });
+
+    const cachedProfile = await this.cachService.get({ key });
     if (cachedProfile) {
       return cachedProfile;
     }
+    const groups = await this.chatRepository.find({
+      filter: {
+        participants: { $elemMatch: { $eq: account._id } },
+        type: ChatTypeEnum.GROUP,
+      },
+    });
+
+    const user = await this.userRepository.findOne({
+      filter: { _id: account._id },
+      options: {
+        populate: [{ path: "followers" }, { path: "following" }],
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException("user not found");
+    }
+
+    // const profile = user!.toJSON();
+
     await this.cachService.set({
-      key: this.tokenService.userBaseKey({ userId: account._id }),
-      value: account,
+      key,
+      value: { user, groups },
       ttl: 300,
     });
-    return account;
+
+    return { user, groups };
   }
   //===================================================
   //  update

@@ -18,3 +18,5 @@ __exportStar(require("./user.repository.js"), exports);
 __exportStar(require("./post.repository.js"), exports);
 __exportStar(require("./comment.repository.js"), exports);
 __exportStar(require("./followRequest.repository.js"), exports);
+__exportStar(require("./chat.repository.js"), exports);
+__exportStar(require("./chatMessage.repository.js"), exports);

@@ -18,3 +18,5 @@ __exportStar(require("./user.model"), exports);
 __exportStar(require("./post.model"), exports);
 __exportStar(require("./comment.model.js"), exports);
 __exportStar(require("./followRequest.model.js"), exports);
+__exportStar(require("./chat.model.js"), exports);
+__exportStar(require("./chatMessage.model.js"), exports);

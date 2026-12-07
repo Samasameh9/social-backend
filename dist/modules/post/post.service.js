@@ -9,6 +9,7 @@ const otp_js_1 = require("../../common/utilis/email/otp.js");
 const objectId_js_1 = require("../../common/utilis/objectId.js");
 const post_enum_js_1 = require("../../common/enum/post.enum.js");
 const comment_repository_js_1 = require("../../common/repository/comment.repository.js");
+const realtime_gateway_js_1 = require("../realtime/realtime.gateway.js");
 const postPopulate = [
     {
         path: "createdBy",
@@ -36,11 +37,13 @@ class PostService {
     userRepository;
     commentRepository;
     cloudService;
+    realTimeGateway;
     constructor() {
         this.postRepository = new post_repository_1.PostRepository();
         this.userRepository = new user_repository_js_1.UserRepository();
         this.commentRepository = new comment_repository_js_1.CommentRepository();
         this.cloudService = cloud_service_js_1.cloudService;
+        this.realTimeGateway = realtime_gateway_js_1.realTimeGateway;
     }
     getPrivacy(user) {
         return {
@@ -354,11 +357,20 @@ class PostService {
                 },
             ],
             options: {
-                populate: postPopulate
-            }
+                populate: postPopulate,
+            },
         });
         if (!post) {
             throw new domain_exception_js_1.NotFoundException("this post not found");
+        }
+        const receiversIds = await this.realTimeGateway.realTimeService.getSockets({
+            userId: post.createdBy._id,
+        });
+        if (receiversIds?.length) {
+            this.realTimeGateway
+                .getIo()
+                .to(receiversIds)
+                .emit("likePost", { postId, user, reaction });
         }
         return post.toJSON();
     }

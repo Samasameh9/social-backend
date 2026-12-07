@@ -21,3 +21,4 @@ __exportStar(require("./multer.enum.js"), exports);
 __exportStar(require("./notifaction.enum.js"), exports);
 __exportStar(require("./followRequest.enum.js"), exports);
 __exportStar(require("./post.enum.js"), exports);
+__exportStar(require("./chat.enum.js"), exports);

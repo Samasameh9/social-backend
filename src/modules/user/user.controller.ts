@@ -27,8 +27,8 @@ router.get(
   "/",
   authentication(),
   responseFormatter(async (req: Request, res: Response, next: NextFunction) => {
-    const data = await userService.profile(req.user);
-    return { data };
+    const {user,groups} = await userService.profile(req.user);
+    return { data:{user,groups} };
   }),
 );
 //=============================================

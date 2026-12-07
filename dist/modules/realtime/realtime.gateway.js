@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.realTimeGateway = exports.RealTimeGateway = void 0;
+const chat_gateway_1 = require("./../chat/realtime/chat.gateway");
 const realtime_service_1 = require("./../../common/service/realtime.service");
 const token_service_1 = require("./../../common/service/token.service");
 const socket_io_1 = require("socket.io");
@@ -11,9 +12,14 @@ class RealTimeGateway {
     io;
     tokenService;
     realTimeService;
+    chatGateway;
     constructor() {
         this.tokenService = token_service_1.tokenService;
         this.realTimeService = realtime_service_1.realTimeService;
+        this.chatGateway = chat_gateway_1.chatGateway;
+    }
+    getIo() {
+        return this.io;
     }
     authentication = async (socket, next) => {
         try {
@@ -41,6 +47,7 @@ class RealTimeGateway {
         this.io?.use(this.authentication);
         this.io.on("connection", async (socket) => {
             index_js_1.userGateway.registerEvents(socket, this.io);
+            chat_gateway_1.chatGateway.registerEvents(socket, this.io);
             socket.on("disconnect", async () => {
                 await this.realTimeService.removeSocket({
                     userId: socket.data.user._id,

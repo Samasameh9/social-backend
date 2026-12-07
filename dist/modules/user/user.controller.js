@@ -45,8 +45,8 @@ const multer_enum_js_1 = require("../../common/enum/multer.enum.js");
 const objectId_js_1 = require("../../common/utilis/objectId.js");
 const router = (0, express_1.Router)({ caseSensitive: true, strict: true });
 router.get("/", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
-    const data = await user_service_js_1.userService.profile(req.user);
-    return { data };
+    const { user, groups } = await user_service_js_1.userService.profile(req.user);
+    return { data: { user, groups } };
 }));
 router.patch("/", (0, middleware_1.authentication)(), (0, middleware_1.authorization)(user_enum_js_1.RoleEnum.ADMIN), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_js_1.userService.update(req.user, req.body);

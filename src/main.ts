@@ -5,6 +5,7 @@ import {
   postController,
   commentController,
   notificationController,
+  chatController,
 } from "./modules/index";
 import { globalErrorHandling } from "./middleware/error.middleware.js";
 import { port } from "./config.js";
@@ -91,6 +92,6 @@ app.use("/user", userController);
 app.use("/post", postController);
 app.use("/comment", commentController);
 app.use("/notification", notificationController);
-
+app.use("/chat", chatController);
 
 app.use(globalErrorHandling)

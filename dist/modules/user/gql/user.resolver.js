@@ -13,7 +13,8 @@ class UserResolver {
     };
     profile = async (parent, args, ctx) => {
         const { user } = await (0, gqlAuth_js_1.getGQLAuthenticationCredentials)(ctx);
-        return user;
+        const data = await this.userService.profile(user);
+        return data.user;
     };
 }
 exports.UserResolver = UserResolver;

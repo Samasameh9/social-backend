@@ -10,14 +10,14 @@ export class UserResolver {
     // authentication & authorization
     // validation
     // service
-    return {name:args.name};
+    return { name: args.name };
   };
 
-   profile = async(parent: unknown, args: { name: string }, ctx: any) => {
-   const {user}=await getGQLAuthenticationCredentials(ctx)
-    return user;
+  profile = async (parent: unknown, args: { name: string }, ctx: any) => {
+    const { user } = await getGQLAuthenticationCredentials(ctx);
+    const data = await this.userService.profile(user);
+    return data.user;
   };
 }
 
-
-export const userResolver=new UserResolver()
+export const userResolver = new UserResolver();

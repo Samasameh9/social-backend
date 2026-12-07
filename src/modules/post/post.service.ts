@@ -25,6 +25,10 @@ import { toObjectId } from "../../common/utilis/objectId.js";
 import { IPaginate } from "../../common/interface/paginate.interface.js";
 import { PrivacyPostEnum } from "../../common/enum/post.enum.js";
 import { CommentRepository } from "../../common/repository/comment.repository.js";
+import {
+  realTimeGateway,
+  RealTimeGateway,
+} from "../realtime/realtime.gateway.js";
 
 const postPopulate = [
   {
@@ -54,12 +58,14 @@ export class PostService {
   private userRepository: UserRepository;
   private commentRepository: CommentRepository;
   private cloudService: CloudService;
+  private readonly realTimeGateway: RealTimeGateway;
 
   constructor() {
     this.postRepository = new PostRepository();
     this.userRepository = new UserRepository();
     this.commentRepository = new CommentRepository();
     this.cloudService = cloudService;
+    this.realTimeGateway = realTimeGateway;
   }
   getPrivacy(user: HUser) {
     return {
@@ -430,15 +436,23 @@ export class PostService {
           },
         },
       ],
-      options:{
-        populate:postPopulate
-      }
+      options: {
+        populate: postPopulate,
+      },
     });
 
     if (!post) {
       throw new NotFoundException("this post not found");
     }
-
+    const receiversIds = await this.realTimeGateway.realTimeService.getSockets({
+      userId: (post.createdBy as unknown as HUser)._id,
+    });
+    if (receiversIds?.length) {
+      this.realTimeGateway
+        .getIo()
+        .to(receiversIds)
+        .emit("likePost", { postId, user, reaction });
+    }
     return post.toJSON();
   }
 }
