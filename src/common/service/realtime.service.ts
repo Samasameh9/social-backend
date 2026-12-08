@@ -16,10 +16,10 @@ export class RealTimeService {
       value: socket,
     });
   }
-  async removeSocket({ userId, socket }: { userId: UserIdType; socket: string }) {
+  async removeSocket({ userId, socket }: { userId: UserIdType; socket: string| string[] }) {
     return await this.cachService.removeFCM({
       key: this.Key({ userId }),
-      value: socket,
+      value: socket as string,
     });
   }
   async getSockets({ userId }: { userId: UserIdType }) {

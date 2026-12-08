@@ -1,3 +1,8 @@
+import {
+  RealTimeService,
+  realTimeService,
+} from "./../../common/service/realtime.service";
+import { Socket } from "socket.io";
 import { ChatTypeEnum } from "../../common/enum/chat.enum.js";
 import {
   ForbiddenRequestException,
@@ -5,7 +10,6 @@ import {
 } from "../../common/exception/domain.exception.js";
 import { IChat, IChatMessage } from "../../common/interface/chat.interface.js";
 import { IPaginate } from "../../common/interface/paginate.interface.js";
-import { ChatMessageRepository } from "../../common/repository/chatMessage.repository.js";
 import { UserRepository } from "../../common/repository/user.repository.js";
 import {
   cachService,
@@ -19,18 +23,22 @@ import { IFile } from "../../common/types/multer.type.js";
 import { HUser } from "../../DB/model/user.model.js";
 import { ListDto } from "../post/dto/post.dto.js";
 import { ChatRepository } from "./../../common/repository/chat.repository";
+import { ChatMessageRepository } from "../../common/repository/chatMessage.repository.js";
+import { IAuthSocket } from "../../common/interface/auth.interface.js";
 export class ChatService {
   private chatRepository: ChatRepository;
   private readonly userRepository: UserRepository;
   private readonly chatMessageRepository: ChatMessageRepository;
   private readonly cachService: CachService;
   private readonly cloudService: CloudService;
+  private readonly realTimeService: RealTimeService;
   constructor() {
     this.chatRepository = new ChatRepository();
     this.chatMessageRepository = new ChatMessageRepository();
     this.cachService = cachService;
     this.userRepository = new UserRepository();
     this.cloudService = cloudService;
+    this.realTimeService = realTimeService;
   }
   async sendMessage(
     { content, sendTo }: { content: string; sendTo: string },
@@ -81,20 +89,19 @@ export class ChatService {
     });
     return message.toJSON();
   }
-    async sendGroupMessage(
+  async sendGroupMessage(
     { content, groupId }: { content: string; groupId: string },
     user: HUser,
   ): Promise<IChatMessage> {
-    
     const chat = await this.chatRepository.findOne({
       filter: {
-        _id:groupId,
-        participants: { $elemMatch:{$eq:user._id}},
+        _id: groupId,
+        participants: { $elemMatch: { $eq: user._id } },
         type: ChatTypeEnum.GROUP,
       },
     });
     if (!chat) {
-   throw new ForbiddenRequestException("invalid chat group")
+      throw new ForbiddenRequestException("invalid chat group");
     }
     const message = await this.chatMessageRepository.createOne({
       data: {
@@ -105,7 +112,6 @@ export class ChatService {
     });
     return message.toJSON();
   }
-
   async getOvoChat(
     { friendId, page, limit }: { friendId: string } & ListDto["query"],
     user: HUser,
@@ -138,14 +144,14 @@ export class ChatService {
       limit,
     });
   }
-    async getOVMChat(
+  async getOVMChat(
     { groupId, page, limit }: { groupId: string } & ListDto["query"],
     user: HUser,
   ): Promise<IPaginate<IChatMessage>> {
     let chat = await this.chatRepository.findOne({
       filter: {
-        _id:groupId,
-        participants: { $elemMatch:{$eq:user._id} },
+        _id: groupId,
+        participants: { $elemMatch: { $eq: user._id } },
         type: ChatTypeEnum.GROUP,
       },
     });
@@ -214,6 +220,55 @@ export class ChatService {
     }
 
     return chat.toJSON();
+  }
+
+  async online(user: HUser): Promise<boolean> {
+    const sockets = await this.realTimeService.getSockets({ userId: user._id });
+    if (!sockets?.length) return false;
+    const updated = await this.userRepository.findOneUpdate({
+      filter: { _id: user._id },
+      update: { $set: { isOnline: true }, $unset: { lastSeen: null } },
+    });
+    return !!updated;
+  }
+
+  async offline(user: HUser, socketId: string): Promise<boolean> {
+    await this.realTimeService.removeSocket({
+      userId: user._id,
+      socket: socketId,
+    });
+
+    const sockets = await this.realTimeService.getSockets({
+      userId: user._id,
+    });
+
+    if (sockets?.length) return false;
+
+    const updated = await this.userRepository.findOneUpdate({
+      filter: { _id: user._id, isOnline: true },
+      update: {
+        $set: {
+          isOnline: false,
+          lastSeen: new Date(),
+        },
+      },
+    });
+
+    return !!updated;
+  }
+  async user_typing(
+    { sendTo, isTyping }: { sendTo: string; isTyping: boolean },
+    socket: IAuthSocket,
+  ) {
+    const receiverIds = await this.realTimeService.getSockets({
+      userId: sendTo,
+    });
+    if (receiverIds?.length) {
+      socket.to(receiverIds).emit("typing", {
+        from: String(socket.data.user._id),
+        isTyping: !!isTyping,
+      });
+    }
   }
 }
 

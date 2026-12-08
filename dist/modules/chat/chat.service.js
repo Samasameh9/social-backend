@@ -1,25 +1,28 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chatService = exports.ChatService = void 0;
+const realtime_service_1 = require("./../../common/service/realtime.service");
 const chat_enum_js_1 = require("../../common/enum/chat.enum.js");
 const domain_exception_js_1 = require("../../common/exception/domain.exception.js");
-const chatMessage_repository_js_1 = require("../../common/repository/chatMessage.repository.js");
 const user_repository_js_1 = require("../../common/repository/user.repository.js");
 const cashe_service_js_1 = require("../../common/service/cashe.service.js");
 const cloud_service_js_1 = require("../../common/service/cloud.service.js");
 const chat_repository_1 = require("./../../common/repository/chat.repository");
+const chatMessage_repository_js_1 = require("../../common/repository/chatMessage.repository.js");
 class ChatService {
     chatRepository;
     userRepository;
     chatMessageRepository;
     cachService;
     cloudService;
+    realTimeService;
     constructor() {
         this.chatRepository = new chat_repository_1.ChatRepository();
         this.chatMessageRepository = new chatMessage_repository_js_1.ChatMessageRepository();
         this.cachService = cashe_service_js_1.cachService;
         this.userRepository = new user_repository_js_1.UserRepository();
         this.cloudService = cloud_service_js_1.cloudService;
+        this.realTimeService = realtime_service_1.realTimeService;
     }
     async sendMessage({ content, sendTo }, user) {
         const friend = await this.userRepository.findOne({
@@ -176,6 +179,48 @@ class ChatService {
             throw new domain_exception_js_1.ForbiddenRequestException("You are not allowed!");
         }
         return chat.toJSON();
+    }
+    async online(user) {
+        const sockets = await this.realTimeService.getSockets({ userId: user._id });
+        if (!sockets?.length)
+            return false;
+        const updated = await this.userRepository.findOneUpdate({
+            filter: { _id: user._id },
+            update: { $set: { isOnline: true }, $unset: { lastSeen: null } },
+        });
+        return !!updated;
+    }
+    async offline(user, socketId) {
+        await this.realTimeService.removeSocket({
+            userId: user._id,
+            socket: socketId,
+        });
+        const sockets = await this.realTimeService.getSockets({
+            userId: user._id,
+        });
+        if (sockets?.length)
+            return false;
+        const updated = await this.userRepository.findOneUpdate({
+            filter: { _id: user._id, isOnline: true },
+            update: {
+                $set: {
+                    isOnline: false,
+                    lastSeen: new Date(),
+                },
+            },
+        });
+        return !!updated;
+    }
+    async user_typing({ sendTo, isTyping }, socket) {
+        const receiverIds = await this.realTimeService.getSockets({
+            userId: sendTo,
+        });
+        if (receiverIds?.length) {
+            socket.to(receiverIds).emit("typing", {
+                from: String(socket.data.user._id),
+                isTyping: !!isTyping,
+            });
+        }
     }
 }
 exports.ChatService = ChatService;

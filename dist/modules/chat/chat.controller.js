@@ -13,7 +13,6 @@ router.get("/", (0, authentication_middleware_js_1.authentication)(), (0, respon
 }));
 router.get("/group", (0, authentication_middleware_js_1.authentication)(), (0, response_middleware_js_1.responseFormatter)(async (req, res, next) => {
     const result = await chat_service_js_1.chatService.getOVMChat(req.query, req.user);
-    console.log(result);
     return { data: result };
 }));
 router.post("/group", (0, authentication_middleware_js_1.authentication)(), (0, multer_middleware_js_1.uploadMiddleware)({

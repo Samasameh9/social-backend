@@ -53,6 +53,8 @@ const userSchema = new mongoose_1.default.Schema({
     },
     followers: [{ type: mongoose_1.default.Types.ObjectId, ref: "user" }],
     following: [{ type: mongoose_1.default.Types.ObjectId, ref: "user" }],
+    isOnline: { type: Boolean, default: false },
+    lastSeen: { type: Date },
 }, {
     timestamps: true,
     toJSON: { virtuals: true },

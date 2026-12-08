@@ -14,8 +14,17 @@ export class ChatGateway {
     socket.on("join_room", async (data) => {
       await this.chatEvent.join_room(data, socket, io);
     });
-     socket.on("sendGroupMessage", async (data) => {
+    socket.on("sendGroupMessage", async (data) => {
       await this.chatEvent.sendGroupMessage(data, socket, io);
+    });
+    socket.on("disconnect", () => {
+      this.chatEvent.offline(socket, io);
+    });
+    socket.on("online", async () => {
+      await this.chatEvent.online(socket, io);
+    });
+    socket.on("user_typing", async (data) => {
+      await this.chatEvent.user_typing(data, socket, io);
     });
   };
 }

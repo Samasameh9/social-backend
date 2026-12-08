@@ -47,12 +47,11 @@ router.get(
         req.query as unknown as ListDto["query"] & { groupId: string },
         req.user,
       );
-      console.log(result)
+
       return { data: result };
     },
   ),
 );
-
 
 router.post(
   "/group",

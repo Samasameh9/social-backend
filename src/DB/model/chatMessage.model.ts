@@ -49,6 +49,6 @@ chatMessageSchema.virtual("replies", {
   ref: "chatMessage",
 });
 export const ChatMessageModel =
-  mongoose.models.chat ||
+  mongoose.models.chatMessage  ||
   mongoose.model<IChatMessage>("chatMessage", chatMessageSchema);
 export type HChatMessage = HydratedDocument<IChatMessage>;

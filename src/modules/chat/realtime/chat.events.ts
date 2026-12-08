@@ -27,8 +27,11 @@ export class ChatEvents {
     io: Server,
   ) => {
     try {
-      await SocketAuthorization(RoleEnum.USER,socket.data.user)
-      const validationResult=await Socketvalidation(sendMessage,socket,{ content, sendTo })
+      await SocketAuthorization(RoleEnum.USER, socket.data.user);
+      const validationResult = await Socketvalidation(sendMessage, socket, {
+        content,
+        sendTo,
+      });
       await this.chatService.sendMessage(validationResult, socket.data.user);
       const senderIds = await this.realTimeService.getSockets({
         userId: socket.data.user._id,
@@ -67,7 +70,6 @@ export class ChatEvents {
         groupId,
       });
     } catch (error: any) {
-      console.log("sendMessage error:", error);
       socket.emit("custom_error", { message: error.message });
     }
   };
@@ -81,7 +83,52 @@ export class ChatEvents {
       socket.join(roomId);
       console.log("joined room");
     } catch (error: any) {
-      console.log("sendMessage error:", error);
+      socket.emit("custom_error", { message: error.message });
+    }
+  };
+  offline = async (socket: IAuthSocket, io: Server) => {
+    try {
+      const isOffline = await this.chatService.offline(
+        socket.data.user,
+        socket.id,
+      );
+
+      if (isOffline) {
+        io.emit("user_status", {
+          userId: String(socket.data.user._id),
+          isOnline: false,
+          lastSeen: new Date(),
+        });
+      }
+    } catch (error: any) {
+      console.log("offline error:", error);
+    }
+  };
+
+  online = async (socket: IAuthSocket, io: Server) => {
+    try {
+      const isOnline = await this.chatService.online(socket.data.user);
+
+      if (isOnline) {
+        io.emit("user_status", {
+          userId: String(socket.data.user._id),
+          isOnline: true,
+          lastSeen: null,
+        });
+      }
+    } catch (error: any) {
+      console.log("online error:", error);
+    }
+  };
+
+  user_typing = async (
+    { sendTo, isTyping }: { sendTo: string; isTyping: boolean },
+    socket: IAuthSocket,
+    io: Server,
+  ) => {
+    try {
+      await this.chatService.user_typing({ sendTo, isTyping }, socket);
+    } catch (error: any) {
       socket.emit("custom_error", { message: error.message });
     }
   };

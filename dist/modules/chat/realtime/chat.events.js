@@ -17,7 +17,10 @@ class ChatEvents {
     sendMessage = async ({ content, sendTo }, socket, io) => {
         try {
             await (0, authentication_middleware_js_1.SocketAuthorization)(user_enum_js_1.RoleEnum.USER, socket.data.user);
-            const validationResult = await (0, validation_middleware_js_1.Socketvalidation)(chat_validation_js_1.sendMessage, socket, { content, sendTo });
+            const validationResult = await (0, validation_middleware_js_1.Socketvalidation)(chat_validation_js_1.sendMessage, socket, {
+                content,
+                sendTo,
+            });
             await this.chatService.sendMessage(validationResult, socket.data.user);
             const senderIds = await this.realTimeService.getSockets({
                 userId: socket.data.user._id,
@@ -51,7 +54,6 @@ class ChatEvents {
             });
         }
         catch (error) {
-            console.log("sendMessage error:", error);
             socket.emit("custom_error", { message: error.message });
         }
     };
@@ -62,7 +64,44 @@ class ChatEvents {
             console.log("joined room");
         }
         catch (error) {
-            console.log("sendMessage error:", error);
+            socket.emit("custom_error", { message: error.message });
+        }
+    };
+    offline = async (socket, io) => {
+        try {
+            const isOffline = await this.chatService.offline(socket.data.user, socket.id);
+            if (isOffline) {
+                io.emit("user_status", {
+                    userId: String(socket.data.user._id),
+                    isOnline: false,
+                    lastSeen: new Date(),
+                });
+            }
+        }
+        catch (error) {
+            console.log("offline error:", error);
+        }
+    };
+    online = async (socket, io) => {
+        try {
+            const isOnline = await this.chatService.online(socket.data.user);
+            if (isOnline) {
+                io.emit("user_status", {
+                    userId: String(socket.data.user._id),
+                    isOnline: true,
+                    lastSeen: null,
+                });
+            }
+        }
+        catch (error) {
+            console.log("online error:", error);
+        }
+    };
+    user_typing = async ({ sendTo, isTyping }, socket, io) => {
+        try {
+            await this.chatService.user_typing({ sendTo, isTyping }, socket);
+        }
+        catch (error) {
             socket.emit("custom_error", { message: error.message });
         }
     };

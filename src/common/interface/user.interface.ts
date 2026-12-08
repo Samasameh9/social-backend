@@ -25,4 +25,6 @@ export interface IUser {
   privacy:PrivacyEnum;
   followers:mongoose.Types.ObjectId[] ;
   following:mongoose.Types.ObjectId[];
+  isOnline: Boolean,
+lastSeen: Date ,
 }

@@ -17,6 +17,15 @@ class ChatGateway {
         socket.on("sendGroupMessage", async (data) => {
             await this.chatEvent.sendGroupMessage(data, socket, io);
         });
+        socket.on("disconnect", () => {
+            this.chatEvent.offline(socket, io);
+        });
+        socket.on("online", async () => {
+            await this.chatEvent.online(socket, io);
+        });
+        socket.on("user_typing", async (data) => {
+            await this.chatEvent.user_typing(data, socket, io);
+        });
     };
 }
 exports.ChatGateway = ChatGateway;

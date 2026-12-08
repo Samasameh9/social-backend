@@ -55,6 +55,8 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     followers: [{type:mongoose.Types.ObjectId,ref:"user"}],
     following: [{type:mongoose.Types.ObjectId,ref:"user"}],
+    isOnline: { type: Boolean, default: false },
+lastSeen: { type: Date },
   },
 
   {

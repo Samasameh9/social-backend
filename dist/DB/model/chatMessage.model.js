@@ -48,5 +48,5 @@ chatMessageSchema.virtual("replies", {
     foreignField: "messageId",
     ref: "chatMessage",
 });
-exports.ChatMessageModel = mongoose_1.default.models.chat ||
+exports.ChatMessageModel = mongoose_1.default.models.chatMessage ||
     mongoose_1.default.model("chatMessage", chatMessageSchema);
